@@ -5,6 +5,20 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.2.6] — 2026-11-28
+
+### Changed
+
+- **In-app verified update download:** when a newer release is found, Copiator now downloads the `.dmg` itself (`AppUpdateChecker.downloadAndVerify(release:)`) instead of sending the browser to the release page. The file is moved to the Downloads folder only after its SHA-256 matches `SHA256SUMS.txt` and its Ed25519 signature (`.dmg.sig`) verifies against the `CopiatorUpdatePublicEDKey` embedded in `Info.plist`; a mismatch, a missing embedded key, an HTTP error or a release without verification files rejects the download. Settings shows the progress, the verified digest, **Open Downloaded Disk Image** and **Show in Finder**; **Open in Browser** remains available. Because Copiator downloads the file itself, the disk image carries no `com.apple.quarantine` attribute, so this verification is the integrity check. Localized in English, Turkish and Romanian. Tests: `AppUpdateTests`, `AppModelTests`.
+
+### Security
+
+- The update check now accepts a release page and download addresses only under `https://github.com/berkbb/copiator-mac-universal/releases/` (`AppUpdateChecker.isReleaseURL`); an answer that points to another site, a `file://` address or a custom URL scheme is ignored.
+
+### Fixed
+
+- **Finder services bring Copiator to the front:** macOS 14 and later may decline `activate()` while Finder is the frontmost app, so "Back Up with Copiator" and "Send to a Copiator Routine" could leave the window behind Finder. The service handlers now also re-open Copiator's own bundle through Launch Services with `activates = true`, and the main window is ordered front again for about two seconds while SwiftUI is still creating it on a cold launch.
+
 ## [1.2.5] — 2026-11-24
 
 ### Changed

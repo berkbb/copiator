@@ -24,6 +24,14 @@ enum UpdateState: Equatable {
     case failed(message: String)
 }
 
+/// Uygulama içi indirme ve SHA-256 + Ed25519 doğrulamasının durumu.
+enum UpdateDownloadState: Equatable {
+    case idle
+    case downloading
+    case verified(VerifiedUpdateResult)
+    case failed(String)
+}
+
 enum AppUpdateState: Equatable {
     case idle
     case checking
@@ -237,6 +245,7 @@ final class AppModel {
     private(set) var engineInfo: EngineInfo?
     var updateState: UpdateState = .idle
     var appUpdateState: AppUpdateState = .idle
+    var updateDownloadState: UpdateDownloadState = .idle
 
     private(set) var jobs: [TransferJob] = []
     var selection: Set<TransferJob.ID> = []
@@ -814,8 +823,15 @@ final class AppModel {
                     alert = AlertItem(
                         title: t(.menuCheckAppUpdates),
                         message: t(.appUpdateAvailable, release.version, AppInfo.version),
-                        actionTitle: t(.appUpdateDownload),
-                        action: { [weak self] in self?.openAppDownload() }
+                        actionTitle: t(release.canDownloadAndVerify ? .appUpdateDownloadAndVerify : .appUpdateDownload),
+                        action: { [weak self] in
+                            guard let self else { return }
+                            if release.canDownloadAndVerify {
+                                Task { await self.downloadAndVerifyAppUpdate(release: release) }
+                            } else {
+                                self.openAppDownload()
+                            }
+                        }
                     )
                 }
             } else {
@@ -840,6 +856,41 @@ final class AppModel {
             return
         }
         NSWorkspace.shared.open(release.downloadURL ?? release.pageURL)
+    }
+
+    /// Sürümü uygulamanın kendisi indirir; SHA-256 ve Ed25519 doğrulanmadan dosya İndirilenler'e taşınmaz.
+    func downloadAndVerifyAppUpdate(
+        release: AppRelease? = nil,
+        using download: (AppRelease) async throws -> VerifiedUpdateResult = { try await AppUpdateChecker.downloadAndVerify(release: $0) }
+    ) async {
+        let target: AppRelease?
+        if let release {
+            target = release
+        } else if case .available(let available) = appUpdateState {
+            target = available
+        } else {
+            target = nil
+        }
+        guard let target, updateDownloadState != .downloading else { return }
+        updateDownloadState = .downloading
+        do {
+            let result = try await download(target)
+            updateDownloadState = .verified(result)
+            revealVerifiedUpdate(result.fileURL)
+        } catch {
+            let detail = error.localizedDescription
+            updateDownloadState = .failed(detail)
+            AppLog.shared.error(.update, "Update download or cryptographic verification failed", detail: detail)
+            alert = AlertItem(title: t(.updateFailed), message: t(.appUpdateVerifyFailed, detail))
+        }
+    }
+
+    func openVerifiedUpdate(_ fileURL: URL) {
+        NSWorkspace.shared.open(fileURL)
+    }
+
+    func revealVerifiedUpdate(_ fileURL: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([fileURL])
     }
 
     /// Önceki oturum çöktüyse ya da zorla kapatıldıysa hâlâ çalışan rsync durdurulur (kuyruk başlamadan önce) ve

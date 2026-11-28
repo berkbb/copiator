@@ -271,6 +271,12 @@
 "appUpdateUpToDate" = "Copiator este actualizat (%@).";
 "appUpdateDownload" = "Descarcă";
 "appUpdateNoReleases" = "Încă nu a fost publicată nicio versiune.";
+"appUpdateDownloadAndVerify" = "Descarcă și verifică (Ed25519)";
+"appUpdateOpenInBrowser" = "Deschide în browser";
+"appUpdateDownloading" = "Se descarcă versiunea și se verifică semnătura criptografică…";
+"appUpdateVerifiedSuccess" = "Verificat SHA-256 și Ed25519 (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Verificarea actualizării a eșuat: %1$@";
+"appUpdateOpenInstaller" = "Deschide imaginea de disc descărcată";
 "appVersionLabel" = "Versiune";
 "consentTitle" = "Căutați actualizări?";
 "consentMessage" = "La pornire, Copiator poate cere de la GitHub doar listele publice de versiuni (Copiator și rsync). Nu se trimit date personale. Puteți schimba aceasta din Configurări › Avansat.";

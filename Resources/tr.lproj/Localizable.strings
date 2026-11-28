@@ -271,6 +271,12 @@
 "appUpdateUpToDate" = "Copiator güncel (%@).";
 "appUpdateDownload" = "İndir";
 "appUpdateNoReleases" = "Henüz yayımlanmış bir sürüm yok.";
+"appUpdateDownloadAndVerify" = "İndir ve Doğrula (Ed25519)";
+"appUpdateOpenInBrowser" = "Tarayıcıda Aç";
+"appUpdateDownloading" = "Sürüm dosyası indiriliyor ve kriptografik imza denetleniyor…";
+"appUpdateVerifiedSuccess" = "SHA-256 ve Ed25519 doğrulandı (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Güncelleme doğrulaması başarısız: %1$@";
+"appUpdateOpenInstaller" = "İndirilen Disk Kalıbını Aç";
 "appVersionLabel" = "Sürüm";
 "consentTitle" = "Güncellemeler denetlensin mi?";
 "consentMessage" = "Copiator açılışta GitHub'dan yalnızca herkese açık sürüm listelerini (Copiator ve rsync) isteyebilir. Hiçbir kişisel veri gönderilmez. Bunu Ayarlar › Gelişmiş'ten değiştirebilirsiniz.";

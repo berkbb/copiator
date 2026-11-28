@@ -135,6 +135,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case updateSection, updateCheck, updateInstall, updateChecking, updateInstalling, updateAvailable
     case updateUpToDate, updateInstalled, updateFailed, updateAutoCheck, updateSource, updateBuildNote
     case appUpdateSection, appUpdateAvailable, appUpdateUpToDate, appUpdateDownload, appUpdateNoReleases, appVersionLabel
+    case appUpdateDownloadAndVerify, appUpdateOpenInBrowser, appUpdateDownloading, appUpdateVerifiedSuccess, appUpdateVerifyFailed, appUpdateOpenInstaller
     case consentTitle, consentMessage, consentAllow, consentDeny
     // Kısayollar
     case shortcutCustomSection, shortcutRecordPrompt, shortcutResetDefault, shortcutResetAll, shortcutRecordHelp

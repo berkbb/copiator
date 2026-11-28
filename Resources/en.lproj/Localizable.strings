@@ -271,6 +271,12 @@
 "appUpdateUpToDate" = "Copiator is up to date (%@).";
 "appUpdateDownload" = "Download";
 "appUpdateNoReleases" = "No release has been published yet.";
+"appUpdateDownloadAndVerify" = "Download & Verify (Ed25519)";
+"appUpdateOpenInBrowser" = "Open in Browser";
+"appUpdateDownloading" = "Downloading the release and verifying its cryptographic signature…";
+"appUpdateVerifiedSuccess" = "Verified SHA-256 & Ed25519 (%1$@): %2$@";
+"appUpdateVerifyFailed" = "Update verification failed: %1$@";
+"appUpdateOpenInstaller" = "Open Downloaded Disk Image";
 "appVersionLabel" = "Version";
 "consentTitle" = "Check for updates?";
 "consentMessage" = "At launch, Copiator can request only the public release lists (Copiator and rsync) from GitHub. No personal data is sent. You can change this in Settings › Advanced.";

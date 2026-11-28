@@ -6,6 +6,7 @@ final class FinderServices: NSObject {
     /// "Copiator ile Yedekle": Yeni İş sayfasını seçili öğe kaynak olarak doldurulmuş açar.
     @objc func backUp(_ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         guard let url = Self.fileURLs(from: pasteboard).first else { return }
+        requestActivationFromBackground()
         AppModel.shared.presentMainWindow()
         AppModel.shared.beginNewJob(source: url)
     }
@@ -15,8 +16,20 @@ final class FinderServices: NSObject {
     @objc func sendToRoutine(_ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         let urls = Self.fileURLs(from: pasteboard)
         guard !urls.isEmpty else { return }
+        requestActivationFromBackground()
         AppModel.shared.presentMainWindow()
         AppModel.shared.beginSendToRoutine(urls)
+    }
+
+    /// Servisler sağlayıcıyı Finder öndeyken arka planda başlatır ve macOS 14+ `activate()` isteğini reddedebilir.
+    /// Kendi paketimizi LaunchServices ile yeniden açmak uygulamayı etkinleştirir; `presentMainWindow()` içindeki
+    /// `activate()` çağrısı yedek olarak kalır.
+    private func requestActivationFromBackground() {
+        let bundleURL = Bundle.main.bundleURL
+        guard bundleURL.pathExtension == "app" else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: bundleURL, configuration: configuration)
     }
 
     static func fileURLs(from pasteboard: NSPasteboard) -> [URL] {

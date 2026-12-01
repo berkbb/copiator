@@ -8,7 +8,8 @@ public struct AppRelease: Sendable, Equatable {
     public let pageURL: URL
     /// .dmg varsa onun, yoksa .zip'in doğrudan indirme adresi.
     public let downloadURL: URL?
-    /// Ed25519 imzası (`.dmg.sig`) ve `SHA256SUMS.txt`; uygulama içi indirme bunlarla doğrulanır.
+    /// Sürüme bağlı Ed25519 imzası (`.dmg.relsig`) ve `SHA256SUMS.txt`; uygulama içi indirme bunlarla doğrulanır.
+    /// Eski tür `.dmg.sig` (yalnızca arşivin baytları) 1.2.7 ve öncesi içindir, burada imza sayılmaz.
     public let signatureURL: URL?
     public let checksumsURL: URL?
 
@@ -69,7 +70,7 @@ public enum AppUpdateChecker {
             case .missingPublicKey:
                 return "Embedded Ed25519 public key (\(UpdateSignature.publicKeyInfoKey)) is missing."
             case .missingVerificationMetadata:
-                return "Release does not include .sig or SHA256SUMS verification metadata."
+                return "Release does not include .dmg.relsig or SHA256SUMS verification metadata."
             case .checksumMismatch(let expected, let actual):
                 return "SHA-256 mismatch (expected \(expected.prefix(12))..., got \(actual.prefix(12))...)."
             case .signatureInvalid:
@@ -94,6 +95,8 @@ public enum AppUpdateChecker {
               object["draft"] as? Bool != true, object["prerelease"] as? Bool != true else {
             throw CheckError.invalidData
         }
+        // Sürüm numarası imzalanan iletinin bir satırıdır; düz bir sürüm numarası olmayan etiket kabul edilmez.
+        guard isVersionText(normalizedVersion(tag)) else { throw CheckError.invalidData }
         guard isReleaseURL(page, repository: repository, download: false) else {
             AppLog.shared.warning(.update, "Ignored a release page outside the GitHub releases of \(repository)", detail: page.absoluteString)
             throw CheckError.invalidData
@@ -114,9 +117,15 @@ public enum AppUpdateChecker {
             version: normalizedVersion(tag),
             pageURL: page,
             downloadURL: asset(withSuffix: ".dmg") ?? asset(withSuffix: ".zip"),
-            signatureURL: asset(withSuffix: ".dmg.sig") ?? asset(withSuffix: ".sig"),
+            signatureURL: asset(withSuffix: ".dmg.relsig"),
             checksumsURL: asset { $0 == "sha256sums.txt" || $0 == "sha256sums" }
         )
+    }
+
+    /// Kısa bir sürüm numarası mı: "1.2.3", "1.2.3-beta1"; en çok 40 karakter, yalnızca ASCII harf, rakam, nokta, tire, artı.
+    static func isVersionText(_ text: String) -> Bool {
+        guard (1...40).contains(text.count), text.first?.isASCII == true, text.first?.isNumber == true else { return false }
+        return text.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-" || $0 == "+") }
     }
 
     /// Adres bu deponun GitHub sürümlerinden biri mi? Yalnızca `https`, ana makine tam olarak `github.com` (kullanıcı adı,
@@ -160,8 +169,9 @@ public enum AppUpdateChecker {
         return try parse(data, repository: repository)
     }
 
-    /// Sürüm arşivini geçici bir dosyaya indirir; Ed25519 `.sig` imzasını (zorunlu) ve varsa SHA-256 özetini doğruladıktan
-    /// sonra hedef klasöre taşır. İmzasız bir sürüm, özeti tutsa da reddedilir.
+    /// Sürüm arşivini geçici bir dosyaya indirir; sürüme bağlı Ed25519 `.dmg.relsig` imzasını (zorunlu) ve varsa SHA-256
+    /// özetini doğruladıktan sonra hedef klasöre taşır. İmzasız bir sürüm, özeti tutsa da reddedilir. İmza sürüm numarasını
+    /// da kapsar: başka bir sürüm için imzalanmış (eski) bir arşiv bu sürüm diye sunulursa reddedilir.
     /// Dosyayı uygulama kendisi indirdiği için karantina özniteliği taşımaz; bütünlük denetimi yalnızca bu doğrulamadır.
     public static func downloadAndVerify(
         release: AppRelease,
@@ -180,6 +190,9 @@ public enum AppUpdateChecker {
         }
         guard release.signatureURL != nil else {
             throw VerifiedDownloadError.missingVerificationMetadata
+        }
+        guard isVersionText(release.version) else {
+            throw VerifiedDownloadError.signatureInvalid
         }
 
         let fm = FileManager.default
@@ -230,7 +243,7 @@ public enum AppUpdateChecker {
                 throw VerifiedDownloadError.downloadFailed(sigStatus)
             }
             let sigText = String(decoding: sigData, as: UTF8.self)
-            let isValid = try UpdateSignature.isValid(fileURL: stagedFileURL, signatureBase64: sigText, publicKeyBase64: publicKey)
+            let isValid = UpdateSignature.isValid(version: release.version, sha256: actualSHA, signatureBase64: sigText, publicKeyBase64: publicKey)
             guard isValid else {
                 throw VerifiedDownloadError.signatureInvalid
             }
@@ -268,7 +281,28 @@ public enum UpdateSignature {
         Bundle.main.object(forInfoDictionaryKey: publicKeyInfoKey) as? String
     }
 
-    /// Returns true when `signatureBase64` is a valid Ed25519 signature of the file for `publicKeyBase64`.
+    /// Sürüm imzasının kapsadığı ileti: sabit bir önek, sürüm numarası ve dosyanın SHA-256 özeti. `Scripts/update_signing.swift`
+    /// (`sign-release`) aynı iletiyi imzalar; biri değişirse öbürü de değişmelidir.
+    public static let messagePrefix = "copiator-update-v1"
+
+    public static func message(version: String, sha256: String) -> Data {
+        Data("\(messagePrefix)\n\(version)\n\(sha256.lowercased())\n".utf8)
+    }
+
+    /// İmza, bu sürüm numarası ve bu özet için geçerli mi.
+    public static func isValid(version: String, sha256: String, signatureBase64: String, publicKeyBase64: String) -> Bool {
+        guard
+            let signature = Data(base64Encoded: signatureBase64.trimmingCharacters(in: .whitespacesAndNewlines)),
+            let publicKeyData = Data(base64Encoded: publicKeyBase64),
+            let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: publicKeyData)
+        else {
+            return false
+        }
+        return publicKey.isValidSignature(signature, for: message(version: version, sha256: sha256))
+    }
+
+    /// Returns true when `signatureBase64` is a valid Ed25519 signature of the file for `publicKeyBase64` (the legacy
+    /// `.dmg.sig` kind that 1.2.7 and earlier verify; not accepted for updates any more).
     public static func isValid(fileURL: URL, signatureBase64: String, publicKeyBase64: String) throws -> Bool {
         guard
             let signature = Data(base64Encoded: signatureBase64.trimmingCharacters(in: .whitespacesAndNewlines)),

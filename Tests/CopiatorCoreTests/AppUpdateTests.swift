@@ -166,15 +166,70 @@ private func releaseJSON(
     #expect(try lines("verify_bundle.sh").contains { $0.contains("codesign -d") && $0.contains("runtime") })
 }
 
+/// Her sürüm iki imza taşır: `.dmg.sig` (1.2.7 ve öncesi bunu ister) ve sürüme bağlı `.dmg.relsig`. Paketleme ikisini de
+/// üretip doğrular, yayım ikisini de yükler; imzalanan ileti uygulamadakiyle aynıdır. Uzun sürüm notu etiketlemeden önce
+/// CHANGELOG.md bağlantısına indirilir.
+@Test func releaseScriptsProduceAndUploadBothSignatures() throws {
+    let scripts = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Scripts")
+    func text(_ name: String) throws -> String {
+        try String(contentsOf: scripts.appendingPathComponent(name), encoding: .utf8)
+    }
+    func offset(of needle: String, in text: String) throws -> String.Index {
+        try #require(text.range(of: needle), "\(needle)").lowerBound
+    }
+    let package = try text("package.sh")
+    let legacySign = try offset(of: #"sign "$DMG_PATH" > "$DMG_PATH.sig" || {"#, in: package)
+    let legacyVerify = try offset(of: #"verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY" || {"#, in: package)
+    let releaseSign = try offset(of: #"sign-release "$VERSION" "$DMG_PATH" > "$DMG_PATH.relsig" || {"#, in: package)
+    let releaseVerify = try offset(of: #"verify-release "$VERSION" "$DMG_PATH" "$(cat "$DMG_PATH.relsig")" "$APP_PUBLIC_KEY" || {"#, in: package)
+    #expect(legacySign < legacyVerify && legacyVerify < releaseSign && releaseSign < releaseVerify)
+    for line in package.split(whereSeparator: \.isNewline) where line.contains("SIGNING_TOOL[@]}\" sign") || line.contains("SIGNING_TOOL[@]}\" verify") {
+        #expect(line.hasSuffix("exit 1; }"), "\(line)")
+    }
+    #expect(package.contains(#"rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/$NAME.dmg.sig" "$DIST/$NAME.dmg.relsig""#))
+
+    let release = try text("release.sh")
+    #expect(release.contains(#"ASSETS=("dist/$NAME.dmg" "dist/$NAME.dmg.sig" "dist/$NAME.dmg.relsig" "dist/SHA256SUMS.txt")"#))
+    #expect(release.contains(#"for asset in "${ASSETS[@]}"; do [ -f "$asset" ] || fail "$asset oluşmadı"; done"#))
+    let lengthCheck = try offset(of: #"if [ "$(wc -c < "$NOTES")" -gt 120000 ]; then"#, in: release)
+    #expect(release.contains(#"[CHANGELOG.md](https://github.com/%s/blob/%s/CHANGELOG.md)"#))
+    #expect(release.contains(#""$VERSION" "$VERSION" "$REPO" "$TAG" > "$NOTES""#))
+    #expect(try lengthCheck < offset(of: "cat >> \"$NOTES\" <<'EOF'", in: release))
+    #expect(try lengthCheck < offset(of: "run git tag", in: release))
+
+    let signing = try text("update_signing.swift")
+    #expect(signing.contains(#"Data("\#(UpdateSignature.messagePrefix)\n\(version)\n\(digest)\n".utf8)"#))
+    #expect(String(decoding: UpdateSignature.message(version: "1.2.3", sha256: "ABCDEF"), as: UTF8.self) == "copiator-update-v1\n1.2.3\nabcdef\n")
+    for command in [#"case ("sign-release", let args) where args.count == 2:"#, #"case ("verify-release", let args) where args.count == 4:"#,
+                    #"case ("sign", let args) where args.count == 1:"#, #"case ("verify", let args) where args.count == 3:"#] {
+        #expect(signing.contains(command), "\(command)")
+    }
+}
+
 @Test func parseFindsTheSignatureAndChecksumAssets() throws {
     let release = try AppUpdateChecker.parse(
-        releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg", "Copiator-9.9.0.dmg.sig", "SHA256SUMS.txt"]),
+        releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg", "Copiator-9.9.0.dmg.sig", "Copiator-9.9.0.dmg.relsig", "SHA256SUMS.txt"]),
         repository: repository
     )
     #expect(release.downloadURL?.lastPathComponent == "Copiator-9.9.0.dmg")
-    #expect(release.signatureURL?.lastPathComponent == "Copiator-9.9.0.dmg.sig")
+    // Sürüme bağlı imza `.dmg.relsig` dosyasındadır; `.dmg.sig` yalnızca eski sürümler içindir.
+    #expect(release.signatureURL?.lastPathComponent == "Copiator-9.9.0.dmg.relsig")
     #expect(release.checksumsURL?.lastPathComponent == "SHA256SUMS.txt")
     #expect(release.canDownloadAndVerify)
+
+    // Yalnızca eski tür imzayı (`.dmg.sig`) taşıyan sürüm uygulama içinde indirilmez: o imza sürüm numarasını kapsamaz.
+    let legacy = try AppUpdateChecker.parse(
+        releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg", "Copiator-9.9.0.dmg.sig", "SHA256SUMS.txt"]), repository: repository
+    )
+    #expect(legacy.signatureURL == nil && !legacy.canDownloadAndVerify)
+    // Etiket düz bir sürüm numarası değilse yanıt reddedilir (sürüm imzalanan iletinin bir satırıdır).
+    for tag in ["v9.9.0\n1.0.0", "release", "", "v" + String(repeating: "9", count: 41)] {
+        #expect(throws: AppUpdateChecker.CheckError.invalidData, "\(tag)") {
+            try AppUpdateChecker.parse(releaseJSON(tag: tag, assets: ["Copiator-9.9.0.dmg"], page: "https://github.com/\(repository)/releases/tag/v9.9.0"), repository: repository)
+        }
+    }
 
     let bare = try AppUpdateChecker.parse(releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg"]), repository: repository)
     #expect(bare.signatureURL == nil && bare.checksumsURL == nil)
@@ -190,10 +245,12 @@ private func releaseJSON(
 /// Ağ yerine sabit yanıtlar döndürür; yalnızca `updateDownloadIsVerifiedBeforeItReachesTheDestination` kullanır.
 private final class MockUpdateURLProtocol: URLProtocol {
     nonisolated(unsafe) static var responses: [URL: (status: Int, body: Data)] = [:]
+    nonisolated(unsafe) static var requested: [URL] = []
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let url = request.url!
+        Self.requested.append(url)
         let entry = Self.responses[url] ?? (404, Data())
         let response = HTTPURLResponse(url: url, statusCode: entry.status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -207,13 +264,17 @@ private final class MockUpdateURLProtocol: URLProtocol {
     let key = Curve25519.Signing.PrivateKey()
     let publicKey = key.publicKey.rawRepresentation.base64EncodedString()
     let payload = Data("copiator-verified-dmg-payload".utf8)
-    let signature = Data(try key.signature(for: payload).base64EncodedString().utf8)
     let digest = SHA256.hash(data: payload).map { String(format: "%02x", $0) }.joined()
+    // İmzalanan ileti: önek, sürüm ve arşivin SHA-256 özeti (Scripts/update_signing.swift `sign-release` ile aynı).
+    func releaseSignature(version: String) throws -> Data {
+        Data(try key.signature(for: Data("copiator-update-v1\n\(version)\n\(digest)\n".utf8)).base64EncodedString().utf8)
+    }
+    let signature = try releaseSignature(version: "9.9.0")
     let checksums = Data("\(digest)  Copiator-9.9.0.dmg\n".utf8)
 
     let base = "https://github.com/\(repository)/releases/download/v9.9.0/"
     let dmgURL = URL(string: base + "Copiator-9.9.0.dmg")!
-    let sigURL = URL(string: base + "Copiator-9.9.0.dmg.sig")!
+    let sigURL = URL(string: base + "Copiator-9.9.0.dmg.relsig")!
     let sumURL = URL(string: base + "SHA256SUMS.txt")!
     let full = AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL)
 
@@ -249,6 +310,27 @@ private final class MockUpdateURLProtocol: URLProtocol {
     #expect(verified.signatureVerified && verified.checksumVerified)
     #expect(verified.sha256 == digest)
     #expect(try Data(contentsOf: verified.fileURL) == payload)
+
+    // Başka bir sürüm için atılmış imza: eski, geçerli imzalı bir arşiv yeni sürüm diye sunulamaz.
+    MockUpdateURLProtocol.responses[sigURL] = (200, try releaseSignature(version: "1.0.0"))
+    await expectRejected(.signatureInvalid, full)
+    // Eski tür imza (yalnızca arşivin baytları) sürüme bağlı imzanın yerini tutmaz.
+    MockUpdateURLProtocol.responses[sigURL] = (200, Data(try key.signature(for: payload).base64EncodedString().utf8))
+    await expectRejected(.signatureInvalid, full)
+    MockUpdateURLProtocol.responses[sigURL] = (200, signature)
+    // Sürüm düz bir sürüm numarası değilse hiçbir şey indirilmeden reddedilir.
+    MockUpdateURLProtocol.requested = []
+    await expectRejected(.signatureInvalid, AppRelease(version: "9.9.0\n1.0.0", pageURL: dmgURL, downloadURL: dmgURL, signatureURL: sigURL, checksumsURL: sumURL))
+    #expect(MockUpdateURLProtocol.requested.isEmpty)
+
+    // Yalnızca `.dmg.sig` taşıyan (eski tür) sürüm: `.dmg.relsig` olmadığı için hiçbir şey indirilmeden reddedilir.
+    let legacyOnly = try AppUpdateChecker.parse(
+        releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg", "Copiator-9.9.0.dmg.sig", "SHA256SUMS.txt"]), repository: repository
+    )
+    #expect(legacyOnly.downloadURL == dmgURL)
+    MockUpdateURLProtocol.responses[URL(string: base + "Copiator-9.9.0.dmg.sig")!] = (200, Data(try key.signature(for: payload).base64EncodedString().utf8))
+    await expectRejected(.missingVerificationMetadata, legacyOnly)
+    #expect(MockUpdateURLProtocol.requested.isEmpty)
 
     // İmzasız sürüm: özet tutsa da reddedilir (özet dosyası arşivle aynı sürümden gelir, kimliği kanıtlamaz).
     await expectRejected(.missingVerificationMetadata, AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, checksumsURL: sumURL))

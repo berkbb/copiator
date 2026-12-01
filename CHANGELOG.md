@@ -5,6 +5,20 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.2.7] — 2026-12-01
+
+### Security
+
+- **The in-app update requires the Ed25519 signature.** A release that carries only `SHA256SUMS.txt` (which comes from the same release as the `.dmg`) is no longer downloaded and verified in the app: `AppRelease.canDownloadAndVerify` needs the `.dmg.sig` asset and `AppUpdateChecker.downloadAndVerify` rejects an unsigned release with `missingVerificationMetadata`; the checksum stays as an additional check. For such a release the update button opens the download in the browser as before. A download address whose last component is `.`, `..` or contains `/` is refused before anything is downloaded. Tests: `updateDownloadIsVerifiedBeforeItReachesTheDestination`, `parseFindsTheSignatureAndChecksumAssets`.
+- **rsync is no longer picked up from Homebrew or from an unverified fallback folder.** `EngineLocator.candidates` lists only the custom rsync chosen in Settings, the bundled one, the fallback folder and `/usr/bin/rsync`; `/opt/homebrew/bin/rsync` and `/usr/local/bin/rsync` are used only when chosen as the custom rsync. The rsync in `~/Library/Application Support/Copiator/engine` is run only while its SHA-256 equals the digest Copiator recorded when its own updater installed it (`AppSettings.managedEngineDigest`); a fallback engine installed by an earlier version is ignored until the engine update is installed again. Test: `candidateOrderEndsWithSystemRsync`.
+- **Imported jobs and routines no longer carry choices that need a confirmation.** `SetupTransfer.read`, `RoutineTransfer.read`, `AppModel.importSetup` and `AppModel.importRoutines` apply `CopyOptions.sanitizedForImport`: deleting from the destination, moving sources to the Trash, snapshot retention rules and the list, previous-backup, old-versions, log and batch file paths are dropped, and an imported routine no longer starts when its disk is connected until that is chosen again. The import sheets say so in every language. Tests: `importDropsChoicesThatNeedConfirmationAndForeignPaths`, `importedRoutinesDoNotStartOrMoveByThemselves`, `importTurnsOffChoicesThatNeedConfirmation`.
+- **Builds are signed with the hardened runtime, also ad hoc.** `build_app.sh` always passes `--options runtime` (the timestamp is still added only for a real identity), `update-rsync.sh` and `build-rsync.sh` keep the flag when they sign rsync and re-sign the app, and `verify_bundle.sh` fails when the app or its rsync lacks it. No entitlement is added: the app loads only system libraries and uses no JIT or `DYLD_*` variables. Test: `bundleSigningAlwaysEnablesTheHardenedRuntime`.
+
+### Fixed
+
+- **Progress is read correctly when Copiator is started with a non-English locale.** rsync formats the numbers of its progress line by the active locale, so with `LANG=tr_TR.UTF-8` (a launch from Terminal) it wrote `15.000B` instead of `15,000B` and the parser dropped every line: no transferred bytes, no current file, and a resumed copy missed its log line. The engine now always runs with `LC_NUMERIC=C`; a UTF-8 `LC_ALL` is turned into the equivalent `LANG` so it cannot override this. Tests: `childEnvironmentHasAUTF8CharacterLocale`, `namesStatsAndChangesReachTheJob`, `pauseAndResumeCompletesTheCopy`.
+- **A sync never applies a "folder with the same name" rule.** A routine switched from Copy to Sync (or an imported one) kept its folder rule, so "Replace" moved a folder that exists on both sides to the Trash and "Keep both" duplicated it. `Routine.jobOptions` and `SyncEngine.partOptions` now reset the rule for sync, so shared folders are always merged. Test: `syncIgnoresAnInheritedFolderPolicy`.
+
 ## [1.2.6] — 2026-11-28
 
 ### Changed

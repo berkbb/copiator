@@ -93,7 +93,7 @@ Copiator copies from a local disk to a local disk (internal, external, USB or ne
 
 Double-click in Finder:
 
-- **`Paketle.command`** (package): runs the tests and produces a universal `build/Copiator.app` plus a `.dmg`, an Ed25519 signature (`.dmg.sig`) and `SHA256SUMS.txt` under `dist/`.
+- **`Paketle.command`** (package): runs the tests and produces a universal `build/Copiator.app` plus a `.dmg`, two Ed25519 signatures (`.dmg.sig` for Copiator 1.2.7 and earlier, the version-bound `.dmg.relsig`) and `SHA256SUMS.txt` under `dist/`.
 - **`rsync-Guncelle.command`** (update rsync): updates `Vendor/rsync` and, if present, the rsync inside `build/Copiator.app`.
 - **`Yayimla.command`** (publish): shows a dry run first; if you confirm, packages the release and uploads it to GitHub Releases. GitHub Actions is not used.
 
@@ -104,7 +104,7 @@ The same tasks from the terminal:
 ./Scripts/update-rsync.sh check       # is a newer rsync available?
 ./Scripts/update-rsync.sh install     # download, verify, build and install into Vendor/rsync
 ./Scripts/build_app.sh                # build/Copiator.app only
-./Scripts/package.sh                  # tests + .app + .dmg + .dmg.sig + SHA256SUMS.txt
+./Scripts/package.sh                  # tests + .app + .dmg + .dmg.sig + .dmg.relsig + SHA256SUMS.txt
 ./Scripts/set-version.sh 1.0.1        # change the version (single source: Support/Info.plist)
 ./Scripts/release.sh --dry-run        # rehearse a release without sending anything
 ./Scripts/stress-test.sh              # pre-release stress round

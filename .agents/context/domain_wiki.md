@@ -52,8 +52,8 @@ Version 1.0 scope: local disk → local disk. Remote rsync over SSH and schedule
 
 ## 5. Release Packaging & Integrity
 
-- `Scripts/package.sh`: tests → `build_app.sh` (universal app + bundled rsync, ad-hoc signed) → `verify_bundle.sh` → `.dmg` → Ed25519 `.dmg.sig` (keychain item `com.babadogantech.copiator.update-signing`, public key `CopiatorUpdatePublicEDKey`) → `SHA256SUMS.txt`.
-- `Scripts/release.sh` tags `v<version>` and uploads with `gh release create`; no GitHub Actions.
+- `Scripts/package.sh`: tests → `build_app.sh` (universal app + bundled rsync, ad-hoc signed) → `verify_bundle.sh` → `.dmg` → Ed25519 `.dmg.sig` (bytes of the `.dmg`, for Copiator 1.2.7 and earlier) and `.dmg.relsig` (version-bound: `copiator-update-v1\n<version>\n<SHA-256>\n`, required by the in-app update), each verified, failing on error (keychain item `com.babadogantech.copiator.update-signing`, public key `CopiatorUpdatePublicEDKey`) → `SHA256SUMS.txt`.
+- `Scripts/release.sh` tags `v<version>` and uploads the `.dmg`, `.dmg.sig`, `.dmg.relsig` and `SHA256SUMS.txt` with `gh release create`; no GitHub Actions. Release notes over 120,000 bytes are replaced by a link to the version's `CHANGELOG.md` section at the tag.
 
 ## License
 

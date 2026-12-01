@@ -136,7 +136,7 @@ while IFS= read -r dep; do
 done <<<"$DEPS"
 
 log "Ad-hoc imzalanıyor"
-codesign --force --sign - "$WORK/out/rsync"
+codesign --force --sign - --options runtime "$WORK/out/rsync"
 codesign --verify --strict "$WORK/out/rsync"
 
 # Çıktı bir kez okunur: "rsync --version | grep -q" pipefail altında grep boruyu erken kapatınca (SIGPIPE) başarısız sayılır.

@@ -49,6 +49,11 @@ else
 fi
 
 codesign --verify --deep --strict "$APP" 2>/dev/null || fail "İmza doğrulanamadı"
+# Sertleştirilmiş çalışma zamanı: uygulamanın ve rsync'in imzasında "runtime" bayrağı bulunmalı.
+for signed in "$APP" "$APP/Contents/MacOS/rsync"; do
+  codesign -d --verbose=2 "$signed" 2>&1 | grep -q -E '^CodeDirectory .*flags=0x[0-9a-f]+\(([a-z-]+,)*runtime(,[a-z-]+)*\)' \
+    || fail "Sertleştirilmiş çalışma zamanı kapalı: $signed"
+done
 
 if [ "$FAILURES" -gt 0 ]; then
   echo "✘ Paket denetimi başarısız: $FAILURES sorun." >&2

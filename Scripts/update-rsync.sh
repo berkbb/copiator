@@ -239,10 +239,10 @@ install_to_app() {
   local app="$1"
   replace_file "$PAYLOAD/rsync" "$app/Contents/MacOS/rsync"
   if [ -f "$PAYLOAD/COPYING" ]; then replace_file "$PAYLOAD/COPYING" "$app/Contents/Resources/rsync-License.txt"; fi
-  # İçerik değiştiği için paketin imzasını yenile (ad-hoc).
+  # İçerik değiştiği için paketin imzasını yenile (ad-hoc; sertleştirilmiş çalışma zamanı build_app.sh'taki gibi korunur).
   if command -v codesign >/dev/null; then
-    codesign --force --sign - "$app/Contents/MacOS/rsync" >/dev/null 2>&1 || log "Uyarı: rsync imzalanamadı."
-    codesign --force --sign - "$app" >/dev/null 2>&1 || log "Uyarı: $app yeniden imzalanamadı."
+    codesign --force --sign - --options runtime "$app/Contents/MacOS/rsync" >/dev/null 2>&1 || log "Uyarı: rsync imzalanamadı."
+    codesign --force --sign - --options runtime "$app" >/dev/null 2>&1 || log "Uyarı: $app yeniden imzalanamadı."
   fi
 }
 

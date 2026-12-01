@@ -5,8 +5,9 @@
 #   RSYNC_DIR     Pakete eklenecek rsync klasörü (varsayılan: Vendor/rsync)
 #   CONFIG        debug | release (varsayılan: release)
 #   ARCHS         Derlenecek mimariler (varsayılan: "arm64 x86_64"; yalnızca bu Mac için: ARCHS=native)
-#   SIGN_IDENTITY İmza kimliği (varsayılan: "-", ad-hoc). Ör. "Developer ID Application: Ad (TAKIM)";
-#                 ad-hoc dışındaki kimliklerde noter onayı için sertleştirilmiş çalışma zamanı ve zaman damgası eklenir.
+#   SIGN_IDENTITY İmza kimliği (varsayılan: "-", ad-hoc). Ör. "Developer ID Application: Ad (TAKIM)".
+#                 Sertleştirilmiş çalışma zamanı her imzada açıktır (ad-hoc dahil: DYLD_INSERT_LIBRARIES ile uygulamaya
+#                 kitaplık yüklenemez); zaman damgası yalnızca ad-hoc dışındaki kimliklerde eklenir.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,8 +16,8 @@ CONFIG="${CONFIG:-release}"
 ARCHS="${ARCHS:-arm64 x86_64}"
 APP="$ROOT/build/Copiator.app"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-SIGN_ARGS=(--force --sign "$SIGN_IDENTITY")
-if [ "$SIGN_IDENTITY" != "-" ]; then SIGN_ARGS+=(--options runtime --timestamp); fi
+SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime)
+if [ "$SIGN_IDENTITY" != "-" ]; then SIGN_ARGS+=(--timestamp); fi
 
 BUILD_ARGS=(-c "$CONFIG" --package-path "$ROOT")
 if [ "$ARCHS" != "native" ]; then

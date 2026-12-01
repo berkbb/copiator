@@ -163,19 +163,22 @@ private let shell = CommandRunner(executableURL: URL(fileURLWithPath: "/bin/sh")
 }
 
 /// rsync 3.5.2 adları ve hata iletilerini etkin yerel ayara göre kaçışlar: çocuk süreç her zaman UTF-8 bir karakter
-/// yerel ayarıyla başlar, var olan UTF-8 ayara dokunulmaz.
+/// yerel ayarıyla başlar, var olan UTF-8 karakter ayarına dokunulmaz. Sayı biçimi her zaman C'dir: ilerleme satırı
+/// Türkçe yerel ayarda "15.000B" yazılır ve ayrıştırılamaz.
 @Test func childEnvironmentHasAUTF8CharacterLocale() {
     let bare = CommandRunner.childEnvironment(["PATH": "/usr/bin", "HOME": "/Users/x"])
     #expect(bare["LC_CTYPE"] == "UTF-8")
     #expect(bare["PATH"] == "/usr/bin")
     #expect(bare["LC_ALL"] == nil)
+    #expect(bare["LC_NUMERIC"] == "C")
 
     let shell = ["LANG": "tr_TR.UTF-8", "PATH": "/usr/bin"]
-    #expect(CommandRunner.childEnvironment(shell) == shell)
+    #expect(CommandRunner.childEnvironment(shell) == shell.merging(["LC_NUMERIC": "C"]) { $1 })
     let ctype = ["LC_CTYPE": "en_US.utf8"]
-    #expect(CommandRunner.childEnvironment(ctype) == ctype)
-    let all = ["LC_ALL": "en_US.UTF-8", "LANG": "C"]
-    #expect(CommandRunner.childEnvironment(all) == all)
+    #expect(CommandRunner.childEnvironment(ctype) == ctype.merging(["LC_NUMERIC": "C"]) { $1 })
+    // UTF-8 bir LC_ALL, LC_NUMERIC'i ezmesin diye eşdeğeri olan LANG'a çevrilir.
+    let all = CommandRunner.childEnvironment(["LC_ALL": "tr_TR.UTF-8", "LANG": "C", "LC_NUMERIC": "tr_TR.UTF-8"])
+    #expect(all == ["LANG": "tr_TR.UTF-8", "LC_NUMERIC": "C"])
 
     // C yerel ayarı zorlayan LC_ALL kaldırılır; LANG=C tek başına LC_CTYPE ile aşılır.
     let forcedC = CommandRunner.childEnvironment(["LC_ALL": "C", "LANG": "C"])

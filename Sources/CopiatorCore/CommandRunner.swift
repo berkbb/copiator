@@ -179,7 +179,12 @@ extension CommandRunner {
     /// (NEWS 3.5.2): C yerel ayarında UTF-8'in 0x80–0x9F baytları (ğ, ş, Ğ, Ş'nin ikinci baytı) denetim karakteri sayılır
     /// ve hata ayrıntısında "Foto\#237raflar" yazar; `-8` yalnızca dosya listesini korur, stderr iletilerini korumaz
     /// (ölçüldü, 3.5.2). Yerel ayar UTF-8 iken 3.5.1 ile aynı ham baytlar yazılır. `LC_ALL` her şeyi ezdiği için UTF-8
-    /// olmayan bir `LC_ALL` kaldırılır; UTF-8 bir ayar varsa ortam değiştirilmez.
+    /// olmayan bir `LC_ALL` kaldırılır; UTF-8 bir karakter ayarı varsa ona dokunulmaz.
+    ///
+    /// Sayı biçimi her zaman C'dir (`LC_NUMERIC=C`): rsync ilerleme satırındaki sayıları etkin yerel ayara göre yazar
+    /// ve `LANG=tr_TR.UTF-8` ile "15,000B" yerine "15.000B", "3.00MB" yerine "3,00MB" basar (ölçüldü, 3.5.2); ilerleme
+    /// ayrıştırıcısı C biçimini bekler. `LC_ALL` `LC_NUMERIC`'i de ezdiği için UTF-8 bir `LC_ALL`, eşdeğeri olan
+    /// `LANG`'a çevrilir.
     nonisolated static func childEnvironment(_ environment: [String: String]) -> [String: String] {
         func isUTF8(_ value: String?) -> Bool {
             guard let value else { return false }
@@ -189,10 +194,16 @@ extension CommandRunner {
         let effective = environment["LC_ALL"].flatMap { $0.isEmpty ? nil : $0 }
             ?? environment["LC_CTYPE"].flatMap { $0.isEmpty ? nil : $0 }
             ?? environment["LANG"].flatMap { $0.isEmpty ? nil : $0 }
-        guard !isUTF8(effective) else { return environment }
         var result = environment
-        if let all = result["LC_ALL"], !isUTF8(all) { result["LC_ALL"] = nil }
-        result["LC_CTYPE"] = "UTF-8"
+        if !isUTF8(effective) {
+            if let all = result["LC_ALL"], !isUTF8(all) { result["LC_ALL"] = nil }
+            result["LC_CTYPE"] = "UTF-8"
+        }
+        if let all = result["LC_ALL"], !all.isEmpty {
+            for key in result.keys where key.hasPrefix("LC_") { result[key] = nil }
+            result["LANG"] = all
+        }
+        result["LC_NUMERIC"] = "C"
         return result
     }
 }

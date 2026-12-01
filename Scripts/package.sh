@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copiator'ı dağıtıma hazır paketler: evrensel .app, .dmg, .dmg.sig ve SHA256SUMS.txt (rsync motoru dahil).
+# Copiator'ı dağıtıma hazır paketler: evrensel .app, .dmg, .dmg.sig, .dmg.relsig ve SHA256SUMS.txt (rsync motoru dahil).
 #
 # Kullanım: package.sh [--skip-tests] [--update-rsync]
 #   --skip-tests   Testleri çalıştırmadan paketle
@@ -61,7 +61,7 @@ done
 
 echo "▸ Dağıtım dosyaları hazırlanıyor…"
 mkdir -p "$DIST"
-rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/$NAME.dmg.sig" "$DIST/SHA256SUMS.txt" "$DIST/$NAME.sha256"
+rm -f "$DIST/$NAME.zip" "$DIST/$NAME.dmg" "$DIST/$NAME.dmg.sig" "$DIST/$NAME.dmg.relsig" "$DIST/SHA256SUMS.txt" "$DIST/$NAME.sha256"
 
 STAGING="$(mktemp -d "${TMPDIR:-/tmp}/copiator-dmg.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
@@ -80,11 +80,16 @@ if [ -n "$APP_PUBLIC_KEY" ]; then
   KEYCHAIN_PUBLIC_KEY="$("${SIGNING_TOOL[@]}" public-key 2>/dev/null || true)"
   if [ "$APP_PUBLIC_KEY" = "$KEYCHAIN_PUBLIC_KEY" ]; then
     echo "▸ DMG imzalanıyor (Ed25519)…"
-    "${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig"
-    "${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY"
+    # .dmg.sig yalnızca arşivin baytlarını kapsar; 1.2.7 ve önceki sürümler güncellemeyi bu imzayla doğrular.
+    "${SIGNING_TOOL[@]}" sign "$DMG_PATH" > "$DMG_PATH.sig" || { echo "HATA: .dmg.sig üretilemedi." >&2; exit 1; }
+    "${SIGNING_TOOL[@]}" verify "$DMG_PATH" "$(cat "$DMG_PATH.sig")" "$APP_PUBLIC_KEY" || { echo "HATA: .dmg.sig doğrulanamadı." >&2; exit 1; }
     echo "✓ İmza doğrulandı ($DMG_PATH.sig)"
+    # .dmg.relsig arşivin özetini ve sürüm numarasını kapsar: uygulama başka bir sürüm için atılmış imzayı kabul etmez.
+    "${SIGNING_TOOL[@]}" sign-release "$VERSION" "$DMG_PATH" > "$DMG_PATH.relsig" || { echo "HATA: .dmg.relsig üretilemedi." >&2; exit 1; }
+    "${SIGNING_TOOL[@]}" verify-release "$VERSION" "$DMG_PATH" "$(cat "$DMG_PATH.relsig")" "$APP_PUBLIC_KEY" || { echo "HATA: .dmg.relsig doğrulanamadı." >&2; exit 1; }
+    echo "✓ Sürüm imzası doğrulandı ($DMG_PATH.relsig)"
   else
-    echo "UYARI: Keychain anahtarı ile Info.plist'teki CopiatorUpdatePublicEDKey uyuşmuyor; .sig üretilemedi." >&2
+    echo "UYARI: Keychain anahtarı ile Info.plist'teki CopiatorUpdatePublicEDKey uyuşmuyor; .sig ve .relsig üretilemedi." >&2
   fi
 fi
 
@@ -96,6 +101,9 @@ echo "✓ Paketler hazır:"
 READY_FILES=("$DIST/$NAME.dmg" "$DIST/SHA256SUMS.txt")
 if [ -f "$DMG_PATH.sig" ]; then
   READY_FILES+=("$DMG_PATH.sig")
+fi
+if [ -f "$DMG_PATH.relsig" ]; then
+  READY_FILES+=("$DMG_PATH.relsig")
 fi
 for file in "${READY_FILES[@]}"; do
   printf '   %s\t%s\n' "$(du -h "$file" | cut -f1)" "$file"

@@ -122,6 +122,40 @@ struct LiveSyncTests {
         #expect(againLog.contains { $0.key == LKey.logSyncPlanned.rawValue && $0.arguments == ["0", "1", "0"] })
     }
 
+    /// Kopyalama rutininden kalan (ya da içe aktarılan) "aynı adlı klasör: Değiştir" kuralı eşitlemede uygulanmaz: iki yanda
+    /// da bulunan klasör Çöp Sepeti'ne taşınmaz, yalnızca bir yanda olan dosyalar yerinde kalır ve öbür yana kopyalanır.
+    @Test(arguments: [FolderConflictPolicy.replace, .keepBoth, .skip])
+    func syncIgnoresAnInheritedFolderPolicy(policy: FolderConflictPolicy) async throws {
+        let w = try Workspace("CopiatorSyncFolder")
+        var context = try await engineContext()
+        context.scratchDirectory = try w.mkdir("Gecici")
+        let trashed = Collected<URL>()
+        let bin = try w.mkdir("Cop")
+        context.trashItem = { url in
+            trashed.add(url)
+            let target = bin.appendingPathComponent(UUID().uuidString)
+            return (try? FileManager.default.moveItem(at: url, to: target)) == nil ? nil : target
+        }
+        try w.write("A/Fotograflar/yeni.jpg", "yeni")
+        try w.write("A/Fotograflar/ortak.jpg", "ortak")
+        try w.write("B/Fotograflar/ortak.jpg", "ortak")
+        try w.write("B/Fotograflar/yalniz-b.jpg", "yalnız B'de")
+        for side in ["A", "B"] { try setModified(w.url(side + "/Fotograflar/ortak.jpg"), 1_700_000_000) }
+        let routine = Routine(name: "Eşitle", kind: .sync, routes: [RoutineRoute(source: w.url("A"), destination: w.url("B"))],
+                              options: CopyOptions(conflictPolicy: .newer, folderConflictPolicy: policy))
+        #expect(routine.jobOptions(for: routine.routes[0]).folderConflictPolicy == .ask)
+        // Rutinden geçmeyen (ör. eski kayıttan gelen) iş de aynı korumayı görür.
+        var job = TransferJob(kind: .sync, source: w.url("A"), destination: w.url("B"),
+                              options: CopyOptions(copyMode: .contents, conflictPolicy: .newer, folderConflictPolicy: policy))
+
+        let (result, _) = await run(&job, context)
+        #expect(result.kind == .succeeded, "\(result)")
+        #expect(trashed.values.isEmpty)
+        #expect(w.read("B/Fotograflar/yalniz-b.jpg") == "yalnız B'de" && w.read("B/Fotograflar/yeni.jpg") == "yeni")
+        #expect(w.read("A/Fotograflar/yalniz-b.jpg") == "yalnız B'de")
+        #expect(!w.exists("B/Fotograflar 2") && !w.exists("A/Fotograflar 2"))
+    }
+
     /// İki yanda farklı bir paket (.app) A'dan B'ye yazılır: paketin B'deki fazla dosyası silinmez.
     @Test func packagesAreCopiedWithoutDeletingInside() async throws {
         let w = try Workspace("CopiatorSync")

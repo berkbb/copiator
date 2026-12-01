@@ -221,6 +221,8 @@ public struct SyncEngine: TransferEngine {
 
     /// Bir yönün rsync işinin seçenekleri: liste dosyasındaki yollar, "içeriği" kipi, aynı adlı dosya denetimi yok (kararlar
     /// verildi), `--delete` yok (paket klasörleri listede olsa bile içlerinden hiçbir şey silinmez), anlık görüntü ve "taşı" yok.
+    /// Aynı adlı klasör kuralı da uygulanmaz: iki yanda bulunan klasör eşitlemenin olağan hâlidir; "Değiştir" onu Çöp'e
+    /// taşır, "İkisini de sakla" çoğaltırdı.
     static func partOptions(_ base: CopyOptions, list: String, zeroTerminated: Bool) -> CopyOptions {
         var options = base
         options.copyMode = .contents
@@ -231,6 +233,7 @@ public struct SyncEngine: TransferEngine {
         options.snapshots.enabled = false
         options.trashSourceAfterCopy = false
         options.conflictPolicy = .replace
+        options.folderConflictPolicy = .ask
         options.advanced.filesFromFile = list
         options.advanced.filesFromZeroTerminated = zeroTerminated
         return options

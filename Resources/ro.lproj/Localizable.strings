@@ -1049,7 +1049,7 @@
 "exportRoutinesFailed" = "Rutinele nu au putut fi exportate";
 "toastRoutinesExported" = "Rutinele au fost exportate";
 "importTitle" = "Importă rutine";
-"importNote" = "Rutinele importate primesc identități noi și nu le ating pe cele existente; rutinelor cu același nume li se adaugă un număr. Alegeți dosarele care nu există pe acest Mac sau lăsați rutina deoparte. Rutinele care pornesc când un disc este conectat pot fi importate chiar dacă discul nu este conectat.";
+"importNote" = "Rutinele importate primesc identități noi și nu le ating pe cele existente; rutinelor cu același nume li se adaugă un număr. Alegeți dosarele care nu există pe acest Mac sau lăsați rutina deoparte. Rutinele pot fi importate chiar dacă discul lor nu este conectat. Pentru siguranță, „Pornește când discul de destinație este conectat”, „Mută fișierele sursă în Coș după copiere”, regulile de păstrare a instantaneelor și căile din fișier (fișierele listă, copia anterioară, dosarul versiunilor vechi, fișierul jurnal, fișierul lot) nu sunt importate; alegeți-le din nou în editorul rutinei.";
 "importSourceMissing" = "Sursa nu există pe acest Mac: %@";
 "importDestinationMissing" = "Destinația nu există pe acest Mac: %@";
 "importRoutes" = "%ld rute";
@@ -1132,7 +1132,7 @@
 "exportSetupFailed" = "Lucrările și configurările nu au putut fi exportate";
 "toastSetupExported" = "Lucrările și configurările au fost exportate";
 "setupImportTitle" = "Importă lucrările și configurările";
-"setupImportNote" = "Lucrările importate sosesc întrerupte, cu identități noi și fără istoric; niciuna nu rulează până nu o porniți. Alegeți dosarele care nu există pe acest Mac sau lăsați lucrarea respectivă deoparte. Configurările aduc notificările, aspectul, opțiunile implicite și scurtăturile; permisiunea pentru actualizări, sandboxul, sugestiile AI și căile care țin de celălalt Mac nu se schimbă. Mutați rutinele cu Fișier › Exportă rutinele.";
+"setupImportNote" = "Lucrările importate sosesc întrerupte, cu identități noi și fără istoric; niciuna nu rulează până nu o porniți. Alegeți dosarele care nu există pe acest Mac sau lăsați lucrarea respectivă deoparte. Configurările aduc notificările, aspectul, opțiunile implicite și scurtăturile; permisiunea pentru actualizări, sandboxul, sugestiile AI și căile care țin de celălalt Mac nu se schimbă. Pentru siguranță, ștergerea din destinație, mutarea fișierelor sursă în Coș, regulile de păstrare a instantaneelor și căile dintr-o lucrare (fișierele listă, copia anterioară, dosarul versiunilor vechi, fișierul jurnal, fișierul lot) nu sunt importate; alegeți-le din nou în opțiunile lucrării. Mutați rutinele cu Fișier › Exportă rutinele.";
 "setupImportSettings" = "Aplică și configurările din fișier";
 "setupImportDone" = "%ld lucrări importate (întrerupte)";
 "setupImportFailedTitle" = "Lucrările și configurările nu au putut fi importate";

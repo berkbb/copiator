@@ -42,7 +42,8 @@ public enum RoutineTransfer {
         return try encoder.encode(Archive(format: format, version: version, exportedAt: now, routines: routines))
     }
 
-    /// Dosyadaki rutinler, içe aktarmaya hazır: yeni kimlikler, son çalıştırma yok, çakışan adlara sıra numarası.
+    /// Dosyadaki rutinler, içe aktarmaya hazır: yeni kimlikler, son çalıştırma yok, çakışan adlara sıra numarası, onay isteyen
+    /// seçimler kapalı (`CopyOptions.sanitizedForImport`).
     public static func read(_ data: Data, existingNames: Set<String>, now: Date = Date()) throws -> [Routine] {
         guard data.count <= maxSize else { throw Failure.tooLarge }
         let decoder = JSONDecoder()
@@ -59,6 +60,10 @@ public enum RoutineTransfer {
                 return route
             }
             routine.lastRunAt = nil
+            // Onay isteyen seçimler ve öteki Mac'in yolları gelmez; içe aktarılan rutin disk takılınca kendiliğinden de
+            // başlamaz (kullanıcı düzenleyicide yeniden açana kadar).
+            routine.options = routine.options.sanitizedForImport()
+            routine.options.runWhenConnected = false
             routine.createdAt = now
             routine.updatedAt = now
             var name = routine.name

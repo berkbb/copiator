@@ -92,6 +92,27 @@ struct MoveToMacTests {
         #expect(other.settings.backupReminderDays == 60)
     }
 
+    /// Onay isteyen seçimler içe aktarmayla gelmez: iş hedeften silmez, kaynağı Çöp'e taşımaz, saklama kuralı ve dosyadaki
+    /// günlük yolu taşımaz; rutin ayrıca disk takılınca kendiliğinden başlamaz.
+    @Test func importTurnsOffChoicesThatNeedConfirmation() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let model = fixture.model
+        var options = CopyOptions(copyMode: .contents, deleteExtraneous: true, snapshots: SnapshotOptions(enabled: true, keepLast: 1),
+                                  runWhenConnected: true, trashSourceAfterCopy: true)
+        options.advanced.logFile = fixture.url("gunluk.txt").path
+        let job = TransferJob(source: fixture.url("Kaynak"), destination: fixture.url("Hedef"), options: options, status: .paused)
+        #expect(model.importSetup([job], settings: nil).isEmpty)
+        let added = try #require(model.job(job.id)).options
+        #expect(!added.deleteExtraneous && !added.trashSourceAfterCopy && !added.snapshots.hasRetention && added.advanced.logFile == nil)
+
+        let routine = Routine(name: "Yabancı", routes: [RoutineRoute(source: fixture.url("Kaynak"), destination: fixture.url("Hedef"))],
+                              options: options)
+        #expect(model.importRoutines([routine]).isEmpty)
+        let saved = try #require(model.routine(routine.id)).options
+        #expect(!saved.runWhenConnected && !saved.trashSourceAfterCopy && !saved.snapshots.hasRetention && saved.advanced.logFile == nil)
+    }
+
     @Test func invalidJobsAreRefusedAndBadFilesExplained() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

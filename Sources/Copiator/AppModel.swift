@@ -721,7 +721,7 @@ final class AppModel {
     /// hiçbiri yoksa sistemin rsync'i (kısıtlı kip).
     private func probeEngine() async {
         engineStatus = .checking
-        let candidates = EngineLocator.candidates(customPath: settings.customEnginePath)
+        let candidates = EngineLocator.candidates(customPath: settings.customEnginePath, managedDigest: settings.managedEngineDigest)
             .filter { FileManager.default.isExecutableFile(atPath: $0.path) }
         guard !candidates.isEmpty else {
             engineURL = nil
@@ -799,6 +799,13 @@ final class AppModel {
             guard let self else { return }
             do {
                 let result = try await updater.install()
+                // Paket yazılamadığı için yedek klasöre kurulan rsync'in özeti kaydedilir: o klasörden yalnızca bu dosya
+                // çalıştırılır.
+                let managed = EngineLocator.managedEngineDirectory.appendingPathComponent(EngineLocator.executableName)
+                if result.status == .installed,
+                   result.installedPath.map({ URL(fileURLWithPath: $0).standardizedFileURL.path }) == managed.standardizedFileURL.path {
+                    settings.managedEngineDigest = try? UpdateChecksums.sha256(of: managed)
+                }
                 await refreshEngine()
                 let version = engineVersion ?? result.latestVersion ?? target
                 updateState = result.status == .installed ? .installed(version: version) : .upToDate(version: version)
@@ -1253,7 +1260,12 @@ final class AppModel {
     /// Rutinleri kaydeder; kaydedilemeyenlerin nedeni (rutin kimliğine göre) döner.
     func importRoutines(_ imported: [Routine]) -> [Routine.ID: String] {
         var failures: [Routine.ID: String] = [:]
-        for routine in imported { if let problem = saveRoutine(routine) { failures[routine.id] = problem } }
+        for var routine in imported {
+            // Onay isteyen seçimler dosyadan gelmez ve içe aktarılan rutin disk takılınca kendiliğinden başlamaz.
+            routine.options = routine.options.sanitizedForImport()
+            routine.options.runWhenConnected = false
+            if let problem = saveRoutine(routine) { failures[routine.id] = problem }
+        }
         let count = imported.count - failures.count
         if count > 0 { showToast(t(.importDone, count), systemImage: "square.and.arrow.down") }
         return failures

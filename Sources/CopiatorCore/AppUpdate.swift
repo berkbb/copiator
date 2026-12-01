@@ -20,9 +20,10 @@ public struct AppRelease: Sendable, Equatable {
         self.checksumsURL = checksumsURL
     }
 
-    /// Sürüm uygulama içinde indirilip doğrulanabilir mi? (indirme adresi ve en az bir doğrulama dosyası)
+    /// Sürüm uygulama içinde indirilip doğrulanabilir mi? (indirme adresi ve Ed25519 imzası; `SHA256SUMS.txt` arşivle aynı
+    /// sürümden geldiği için tek başına yetmez)
     public var canDownloadAndVerify: Bool {
-        downloadURL != nil && (signatureURL != nil || checksumsURL != nil)
+        downloadURL != nil && signatureURL != nil
     }
 }
 
@@ -159,7 +160,8 @@ public enum AppUpdateChecker {
         return try parse(data, repository: repository)
     }
 
-    /// Sürüm arşivini geçici bir dosyaya indirir; varsa SHA-256 özetini ve Ed25519 `.sig` imzasını doğruladıktan sonra hedef klasöre taşır.
+    /// Sürüm arşivini geçici bir dosyaya indirir; Ed25519 `.sig` imzasını (zorunlu) ve varsa SHA-256 özetini doğruladıktan
+    /// sonra hedef klasöre taşır. İmzasız bir sürüm, özeti tutsa da reddedilir.
     /// Dosyayı uygulama kendisi indirdiği için karantina özniteliği taşımaz; bütünlük denetimi yalnızca bu doğrulamadır.
     public static func downloadAndVerify(
         release: AppRelease,
@@ -170,7 +172,13 @@ public enum AppUpdateChecker {
         guard let downloadURL = release.downloadURL else {
             throw VerifiedDownloadError.noDownloadURL
         }
-        guard release.signatureURL != nil || release.checksumsURL != nil else {
+        // Dosya adı adresin son bileşenidir ve yanıttan gelir: "..", "." ya da "/" (%2F) içeren bir ad geçici klasörün ya da
+        // hedef klasörün dışını gösterebilirdi.
+        let fileName = downloadURL.lastPathComponent
+        guard !fileName.isEmpty, fileName != ".", fileName != "..", !fileName.contains("/") else {
+            throw VerifiedDownloadError.noDownloadURL
+        }
+        guard release.signatureURL != nil else {
             throw VerifiedDownloadError.missingVerificationMetadata
         }
 
@@ -186,7 +194,6 @@ public enum AppUpdateChecker {
             throw VerifiedDownloadError.downloadFailed(archiveStatus)
         }
 
-        let fileName = downloadURL.lastPathComponent
         let stagedFileURL = stagingDir.appendingPathComponent(fileName)
         if fm.fileExists(atPath: stagedFileURL.path) {
             try fm.removeItem(at: stagedFileURL)
@@ -230,7 +237,7 @@ public enum AppUpdateChecker {
             signatureVerified = true
         }
 
-        guard checksumVerified || signatureVerified else {
+        guard signatureVerified else {
             throw VerifiedDownloadError.missingVerificationMetadata
         }
 

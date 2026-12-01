@@ -146,7 +146,25 @@ private func releaseJSON(
     _ = try Curve25519.Signing.PublicKey(rawRepresentation: keyData)
 }
 
-
+/// Paket ve içindeki rsync, ad-hoc imzada da sertleştirilmiş çalışma zamanıyla imzalanır: `DYLD_INSERT_LIBRARIES` ile
+/// uygulamaya kitaplık yüklenemez. Zaman damgası yalnızca gerçek bir kimlikle istenir.
+@Test func bundleSigningAlwaysEnablesTheHardenedRuntime() throws {
+    let scripts = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Scripts")
+    func lines(_ name: String) throws -> [Substring] {
+        try String(contentsOf: scripts.appendingPathComponent(name), encoding: .utf8).split(whereSeparator: \.isNewline)
+    }
+    let build = try lines("build_app.sh")
+    let arguments = try #require(build.first { $0.hasPrefix("SIGN_ARGS=(") })
+    #expect(arguments.contains("--options runtime") && !arguments.contains("--timestamp"))
+    for name in ["update-rsync.sh", "build-rsync.sh"] {
+        let signing = try lines(name).filter { $0.contains("codesign") && $0.contains("--sign ") }
+        #expect(!signing.isEmpty, "\(name)")
+        for line in signing { #expect(line.contains("--options runtime"), "\(name): \(line)") }
+    }
+    #expect(try lines("verify_bundle.sh").contains { $0.contains("codesign -d") && $0.contains("runtime") })
+}
 
 @Test func parseFindsTheSignatureAndChecksumAssets() throws {
     let release = try AppUpdateChecker.parse(
@@ -161,6 +179,12 @@ private func releaseJSON(
     let bare = try AppUpdateChecker.parse(releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg"]), repository: repository)
     #expect(bare.signatureURL == nil && bare.checksumsURL == nil)
     #expect(!bare.canDownloadAndVerify)
+
+    // Yalnızca SHA256SUMS.txt taşıyan sürüm uygulama içinde indirilmez: özet dosyası arşivle aynı yerden gelir, imzanın
+    // yerini tutmaz.
+    let unsigned = try AppUpdateChecker.parse(releaseJSON(tag: "v9.9.0", assets: ["Copiator-9.9.0.dmg", "SHA256SUMS.txt"]), repository: repository)
+    #expect(unsigned.signatureURL == nil && unsigned.checksumsURL != nil)
+    #expect(!unsigned.canDownloadAndVerify)
 }
 
 /// Ağ yerine sabit yanıtlar döndürür; yalnızca `updateDownloadIsVerifiedBeforeItReachesTheDestination` kullanır.
@@ -225,6 +249,19 @@ private final class MockUpdateURLProtocol: URLProtocol {
     #expect(verified.signatureVerified && verified.checksumVerified)
     #expect(verified.sha256 == digest)
     #expect(try Data(contentsOf: verified.fileURL) == payload)
+
+    // İmzasız sürüm: özet tutsa da reddedilir (özet dosyası arşivle aynı sürümden gelir, kimliği kanıtlamaz).
+    await expectRejected(.missingVerificationMetadata, AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL, checksumsURL: sumURL))
+    // Dosya adı indirme adresinden gelir: "..", "." ya da "/" içeren bir ad hedef klasörün dışına çıkamaz.
+    let stray = destination.deletingLastPathComponent().appendingPathComponent("copiator-update-stray-\(UUID().uuidString)")
+    try Data("kalmalı".utf8).write(to: stray)
+    defer { try? FileManager.default.removeItem(at: stray) }
+    for name in ["sub/..", "sub/.", "sub%2FCopiator-9.9.0.dmg"] {
+        let odd = URL(string: base + name)!
+        MockUpdateURLProtocol.responses[odd] = (200, payload)
+        await expectRejected(.noDownloadURL, AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: odd, signatureURL: sigURL, checksumsURL: sumURL))
+    }
+    #expect(FileManager.default.fileExists(atPath: stray.path))
 
     // Değiştirilmiş arşiv: özet tutmaz.
     MockUpdateURLProtocol.responses[dmgURL] = (200, Data("tampered".utf8))

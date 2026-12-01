@@ -184,6 +184,7 @@ final class AppSettings {
         static let defaultPreserveXattrs = "defaultPreserveXattrs"
         static let defaultExcludeSystemFolders = "defaultExcludeSystemFolders"
         static let customEnginePath = "customEnginePath"
+        static let managedEngineDigest = "managedEngineDigest"
         static let checkUpdatesAtLaunch = "checkUpdatesAtLaunch"
         static let updateConsentAsked = "updateConsentAsked"
         static let sandboxEngine = "sandboxEngine"
@@ -247,6 +248,9 @@ final class AppSettings {
     var defaultPreserveXattrs: Bool { didSet { defaults.set(defaultPreserveXattrs, forKey: Key.defaultPreserveXattrs) } }
     var defaultExcludeSystemFolders: Bool { didSet { defaults.set(defaultExcludeSystemFolders, forKey: Key.defaultExcludeSystemFolders) } }
     var customEnginePath: String? { didSet { defaults.set(customEnginePath, forKey: Key.customEnginePath) } }
+    /// Güncelleyicinin yedek klasöre kurduğu rsync'in SHA-256 özeti; o klasördeki dosya yalnızca bununla eşleşirse
+    /// kullanılır (bkz. `EngineLocator.candidates`). Bir tercih değildir: ayarlar sıfırlanınca kalır.
+    var managedEngineDigest: String? { didSet { defaults.set(managedEngineDigest, forKey: Key.managedEngineDigest) } }
     /// Açılışta GitHub'a bağlanmak kullanıcının iznine bağlıdır; varsayılan kapalıdır.
     var checkUpdatesAtLaunch: Bool { didSet { defaults.set(checkUpdatesAtLaunch, forKey: Key.checkUpdatesAtLaunch) } }
     /// İlk açılışta izin bir kez sorulur.
@@ -341,6 +345,7 @@ final class AppSettings {
         defaultPreserveXattrs = defaults.object(forKey: Key.defaultPreserveXattrs) as? Bool ?? true
         defaultExcludeSystemFolders = defaults.object(forKey: Key.defaultExcludeSystemFolders) as? Bool ?? true
         customEnginePath = defaults.string(forKey: Key.customEnginePath)
+        managedEngineDigest = defaults.string(forKey: Key.managedEngineDigest)
         checkUpdatesAtLaunch = defaults.object(forKey: Key.checkUpdatesAtLaunch) as? Bool ?? false
         updateConsentAsked = defaults.object(forKey: Key.updateConsentAsked) as? Bool ?? false
         sandboxEngine = defaults.object(forKey: Key.sandboxEngine) as? Bool ?? true

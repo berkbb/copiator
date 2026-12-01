@@ -34,3 +34,22 @@ import Testing
     #expect(throws: RoutineTransfer.Failure.newerVersion(2)) { try RoutineTransfer.read(newer, existingNames: []) }
     #expect(throws: RoutineTransfer.Failure.tooLarge) { try RoutineTransfer.read(Data(count: RoutineTransfer.maxSize + 1), existingNames: []) }
 }
+
+/// İçe aktarılan rutin kendiliğinden başlamaz ve kaynak taşımaz: "disk takılınca başla", "Çöp'e taşı", saklama kuralları ve
+/// dosyadaki yollar gelmez; kullanıcı bunları rutin düzenleyicide yeniden seçer.
+@Test func importedRoutinesDoNotStartOrMoveByThemselves() throws {
+    var options = CopyOptions(snapshots: SnapshotOptions(enabled: true, keepLast: 1), runWhenConnected: true, conflictPolicy: .skip,
+                              trashSourceAfterCopy: true)
+    options.advanced.logFile = "/Users/test/.zshenv"
+    options.advanced.keepBackups = true
+    options.advanced.backupDirectory = "/Users/test/Eski"
+    let routine = Routine(name: "Yabancı", routes: [RoutineRoute(source: URL(fileURLWithPath: "/Users/test/Belgeler"),
+                                                                 destination: URL(fileURLWithPath: "/Volumes/Disk/Yedek"))],
+                          options: options)
+    let read = try #require(try RoutineTransfer.read(RoutineTransfer.export([routine]), existingNames: []).first)
+    #expect(!read.options.runWhenConnected && !read.options.trashSourceAfterCopy && !read.options.deleteExtraneous)
+    #expect(read.options.snapshots == SnapshotOptions(enabled: true))
+    #expect(read.options.advanced.logFile == nil && read.options.advanced.backupDirectory == nil)
+    #expect(read.options.advanced.writableFiles.isEmpty && read.options.advanced.writableDirectories.isEmpty)
+    #expect(read.options.conflictPolicy == .skip && read.options.advanced.keepBackups)
+}

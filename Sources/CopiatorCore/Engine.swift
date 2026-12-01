@@ -26,7 +26,6 @@ public struct EngineInfo: Sendable, Equatable {
 /// rsync programını bulur, sürümünü okur ve kullanılacak kopyayı seçer.
 public enum EngineLocator {
     public static let executableName = "rsync"
-    public static let homebrewPaths = ["/opt/homebrew/bin/rsync", "/usr/local/bin/rsync"]
     /// macOS'un kendi rsync'i (openrsync, "2.6.9 uyumlu"); yalnızca başka hiçbir kopya yoksa kullanılır.
     public static let systemPath = "/usr/bin/rsync"
 
@@ -36,14 +35,22 @@ public enum EngineLocator {
             .appendingPathComponent("Library/Application Support/Copiator/engine", isDirectory: true)
     }
 
-    /// Sıra: kullanıcının seçtiği → uygulamayla gelen → yedek klasör → Homebrew → sistem. Seçim sürüme göre yapılır
+    /// Sıra: kullanıcının seçtiği → uygulamayla gelen → yedek klasör → sistem. Seçim sürüme göre yapılır
     /// (`choose`); sıra yalnızca eşit sürümlerde öncelik belirler.
-    public static func candidates(customPath: String?, managedDirectory: URL = managedEngineDirectory, bundle: Bundle = .main) -> [URL] {
+    ///
+    /// Homebrew ve başka dış yollar kendiliğinden aranmaz: bunlar yalnızca kullanıcının Ayarlar'da seçtiği yol olarak
+    /// kullanılır. Yedek klasör kullanıcının yazabildiği bir yerdir; oradaki rsync yalnızca güncelleyicinin kurduğu
+    /// dosyayla aynıysa (SHA-256 özeti `managedDigest` ile eşleşiyorsa) adaydır, aksi hâlde hiç çalıştırılmaz.
+    public static func candidates(
+        customPath: String?, managedDirectory: URL = managedEngineDirectory, managedDigest: String? = nil, bundle: Bundle = .main
+    ) -> [URL] {
         var result: [URL] = []
         if let customPath, !customPath.isEmpty { result.append(URL(fileURLWithPath: customPath)) }
         if let bundled = bundle.url(forAuxiliaryExecutable: executableName) { result.append(bundled) }
-        result.append(managedDirectory.appendingPathComponent(executableName))
-        result += homebrewPaths.map { URL(fileURLWithPath: $0) }
+        let managed = managedDirectory.appendingPathComponent(executableName)
+        if let managedDigest, !managedDigest.isEmpty, managedDigest == (try? UpdateChecksums.sha256(of: managed)) {
+            result.append(managed)
+        }
         result.append(URL(fileURLWithPath: systemPath))
         // Aynı dosyayı gösteren adaylar (ör. /usr/local/bin bağlantısı) bir kez sınansın.
         var seen = Set<String>()

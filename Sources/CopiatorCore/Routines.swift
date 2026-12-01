@@ -48,7 +48,7 @@ public struct Routine: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// Bir rotanın işi için seçenekler: rotanın kuralları, "içeriği" kipi, `--delete` kapalı. Eşitlemede yerleşim,
-    /// anlık görüntü ve "taşı" kullanılmaz (iki yan da kaynak ve hedeftir).
+    /// anlık görüntü, "taşı" ve aynı adlı klasör kuralı kullanılmaz (iki yan da kaynak ve hedeftir).
     public func jobOptions(for route: RoutineRoute) -> CopyOptions {
         var options = options
         options.copyMode = .contents
@@ -58,6 +58,7 @@ public struct Routine: Codable, Equatable, Identifiable, Sendable {
         if kind == .sync {
             options.snapshots.enabled = false
             options.trashSourceAfterCopy = false
+            options.folderConflictPolicy = .ask
             if options.conflictPolicy == .keepBoth { options.conflictPolicy = .ask }
         } else if options.conflictPolicy == .reverse || options.conflictPolicy == .newer {
             options.conflictPolicy = .ask

@@ -48,6 +48,47 @@ struct SetupTransferTests {
         #expect(bare.settings == nil && bare.jobs.count == 1)
     }
 
+    /// Kurulum dosyası başkasından gelebilir ya da elle değiştirilmiş olabilir: arayüzün ayrıca onay istediği seçenekler
+    /// (hedeften silme, kaynağı Çöp'e taşıma, anlık görüntü saklama kuralları) ve dosyadaki yollar (günlük, toplu iş, eski
+    /// sürümler klasörü, önceki yedek, liste dosyaları) içe aktarılmaz; öteki seçenekler korunur.
+    @Test func importDropsChoicesThatNeedConfirmationAndForeignPaths() throws {
+        var options = CopyOptions(copyMode: .contents, deleteExtraneous: true,
+                                  snapshots: SnapshotOptions(enabled: true, keepLast: 1, keepDaily: 2, keepWeekly: 3, keepMonthly: 4),
+                                  verifyAfterCopy: .checksum, conflictPolicy: .skip, trashSourceAfterCopy: true)
+        options.advanced.logFile = "/Users/test/.zshenv"
+        options.advanced.batchMode = .write
+        options.advanced.batchFile = "/Users/test/toplu"
+        options.advanced.keepBackups = true
+        options.advanced.backupDirectory = "/Users/test/Eski"
+        options.advanced.referenceMode = .linkDest
+        options.advanced.referenceDirectory = "/Users/test/Onceki"
+        options.advanced.includeFromFile = "/Users/test/dahil.txt"
+        options.advanced.excludeFromFile = "/Users/test/haric.txt"
+        options.advanced.filesFromFile = "/Users/test/liste.txt"
+        options.advanced.excludePatterns = ["*.tmp"]
+        let original = TransferJob(source: URL(fileURLWithPath: "/Users/test/Bos", isDirectory: true),
+                                   destination: URL(fileURLWithPath: "/Users/test/Documents", isDirectory: true), options: options)
+        let data = try SetupTransfer.export(jobs: [original], settings: Settings?.none)
+        let imported = try #require(try SetupTransfer.read(data, settings: Settings.self).jobs.first).options
+
+        #expect(!imported.deleteExtraneous && !imported.trashSourceAfterCopy)
+        #expect(imported.snapshots == SnapshotOptions(enabled: true) && !imported.snapshots.hasRetention)
+        let a = imported.advanced
+        #expect(a.logFile == nil && a.batchFile == nil && a.batchMode == .off && a.backupDirectory == nil)
+        #expect(a.referenceDirectory == nil && a.referenceMode == .none)
+        #expect(a.includeFromFile == nil && a.excludeFromFile == nil && a.filesFromFile == nil)
+        #expect(a.writableFiles.isEmpty && a.writableDirectories.isEmpty && a.readablePaths.isEmpty)
+        #expect(imported.problems(source: original.source).isEmpty)
+        let arguments = RsyncCommand.transfer(
+            TransferJob(source: original.source, destination: original.destination, options: imported),
+            environment: RsyncCommand.Environment(engine: fullEngine, destinationFileSystem: .apfs, sourceIsDirectory: true)
+        )
+        #expect(!arguments.contains { $0.hasPrefix("--delete") || $0.hasPrefix("--log-file") || $0.hasPrefix("--write-batch") })
+        // Onay gerektirmeyen seçimler olduğu gibi gelir.
+        #expect(imported.copyMode == .contents && imported.verifyAfterCopy == .checksum && imported.conflictPolicy == .skip)
+        #expect(a.keepBackups && a.excludePatterns == ["*.tmp"])
+    }
+
     @Test func foreignNewerAndHugeFilesAreRefused() throws {
         func read(_ text: String) throws -> SetupTransfer.Contents<Settings> {
             try SetupTransfer.read(Data(text.utf8), settings: Settings.self)

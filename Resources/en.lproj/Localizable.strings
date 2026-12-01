@@ -1049,7 +1049,7 @@
 "exportRoutinesFailed" = "Routines could not be exported";
 "toastRoutinesExported" = "Routines exported";
 "importTitle" = "Import routines";
-"importNote" = "Imported routines get new identities and leave existing ones alone; a number is added to routines with the same name. Choose the folders that do not exist on this Mac, or leave that routine out. Routines that start when a disk is connected can be imported even while their disk is not connected.";
+"importNote" = "Imported routines get new identities and leave existing ones alone; a number is added to routines with the same name. Choose the folders that do not exist on this Mac, or leave that routine out. Routines can be imported even while their disk is not connected. For safety, “Start when the destination disk is connected”, “Move the source files to the Trash after copying”, snapshot retention rules and the file paths in the file (list files, previous backup, old versions folder, log file, batch file) are not imported; choose them again in the routine editor.";
 "importSourceMissing" = "Source not on this Mac: %@";
 "importDestinationMissing" = "Destination not on this Mac: %@";
 "importRoutes" = "%ld routes";
@@ -1132,7 +1132,7 @@
 "exportSetupFailed" = "Jobs and settings could not be exported";
 "toastSetupExported" = "Jobs and settings exported";
 "setupImportTitle" = "Import jobs and settings";
-"setupImportNote" = "Imported jobs arrive paused with new identities and no history; none of them runs until you start it. Choose the folders that do not exist on this Mac, or leave that job out. Settings bring notifications, appearance, default options and shortcuts; the update permission, the sandbox, AI suggestions and paths that belong to the other Mac are not changed. Move routines with File › Export Routines.";
+"setupImportNote" = "Imported jobs arrive paused with new identities and no history; none of them runs until you start it. Choose the folders that do not exist on this Mac, or leave that job out. Settings bring notifications, appearance, default options and shortcuts; the update permission, the sandbox, AI suggestions and paths that belong to the other Mac are not changed. For safety, deleting from the destination, moving source files to the Trash, snapshot retention rules and the file paths in a job (list files, previous backup, old versions folder, log file, batch file) are not imported; choose them again in the job's options. Move routines with File › Export Routines.";
 "setupImportSettings" = "Also apply the settings from the file";
 "setupImportDone" = "%ld jobs imported (paused)";
 "setupImportFailedTitle" = "Jobs and settings could not be imported";

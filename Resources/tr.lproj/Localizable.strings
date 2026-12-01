@@ -1049,7 +1049,7 @@
 "exportRoutinesFailed" = "Rutinler dışa aktarılamadı";
 "toastRoutinesExported" = "Rutinler dışa aktarıldı";
 "importTitle" = "Rutinleri içe aktar";
-"importNote" = "İçe aktarılan rutinler yeni kimlik alır ve var olanlara dokunmaz; aynı adlı rutinlere sıra numarası eklenir. Bu Mac'te bulunmayan klasörleri seçin ya da o rutini dışarıda bırakın. Disk takılınca başlayan rutinler, diskleri takılı değilken de içe aktarılabilir.";
+"importNote" = "İçe aktarılan rutinler yeni kimlik alır ve var olanlara dokunmaz; aynı adlı rutinlere sıra numarası eklenir. Bu Mac'te bulunmayan klasörleri seçin ya da o rutini dışarıda bırakın. Rutinler, diskleri takılı değilken de içe aktarılabilir. Güvenlik için “Hedef disk takılınca başlat”, “Kopyaladıktan sonra kaynak dosyaları Çöp Sepeti'ne taşı”, anlık görüntü saklama kuralları ve dosyadaki yollar (liste dosyaları, önceki yedek, eski sürümler klasörü, günlük dosyası, toplu iş dosyası) içe aktarılmaz; bunları rutin düzenleyicide yeniden seçin.";
 "importSourceMissing" = "Kaynak bu Mac'te yok: %@";
 "importDestinationMissing" = "Hedef bu Mac'te yok: %@";
 "importRoutes" = "%ld rota";
@@ -1132,7 +1132,7 @@
 "exportSetupFailed" = "İşler ve ayarlar dışa aktarılamadı";
 "toastSetupExported" = "İşler ve ayarlar dışa aktarıldı";
 "setupImportTitle" = "İşleri ve ayarları içe aktar";
-"setupImportNote" = "İçe aktarılan işler yeni kimlikle, geçmişsiz ve duraklatılmış gelir; siz başlatana kadar hiçbiri çalışmaz. Bu Mac'te bulunmayan klasörleri seçin ya da o işi dışarıda bırakın. Ayarlardan bildirimler, görünüm, varsayılan seçenekler ve kısayollar gelir; güncelleme izni, kum havuzu, yapay zekâ önerileri ve öteki Mac'e özgü yollar değişmez. Rutinleri Dosya › Rutinleri Dışa Aktar ile taşıyın.";
+"setupImportNote" = "İçe aktarılan işler yeni kimlikle, geçmişsiz ve duraklatılmış gelir; siz başlatana kadar hiçbiri çalışmaz. Bu Mac'te bulunmayan klasörleri seçin ya da o işi dışarıda bırakın. Ayarlardan bildirimler, görünüm, varsayılan seçenekler ve kısayollar gelir; güncelleme izni, kum havuzu, yapay zekâ önerileri ve öteki Mac'e özgü yollar değişmez. Güvenlik için hedeften silme, kaynak dosyaları Çöp Sepeti'ne taşıma, anlık görüntü saklama kuralları ve işteki yollar (liste dosyaları, önceki yedek, eski sürümler klasörü, günlük dosyası, toplu iş dosyası) içe aktarılmaz; bunları işin seçeneklerinde yeniden seçin. Rutinleri Dosya › Rutinleri Dışa Aktar ile taşıyın.";
 "setupImportSettings" = "Dosyadaki ayarları da uygula";
 "setupImportDone" = "%ld iş içe aktarıldı (duraklatılmış)";
 "setupImportFailedTitle" = "İşler ve ayarlar içe aktarılamadı";

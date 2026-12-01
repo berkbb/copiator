@@ -240,31 +240,48 @@ func classifiesOtherExitCodes(code: Int32, kind: JobResultKind) {
 
 /// Kullanıcının seçtiği her zaman kazanır; yoksa tam özellikli en yeni sürüm; sistem rsync'i yalnızca son çare.
 @Test func choosesNewestFullFeaturedEngine() {
-    let bundled = URL(fileURLWithPath: "/App/rsync"), brew = URL(fileURLWithPath: "/opt/homebrew/bin/rsync")
+    let bundled = URL(fileURLWithPath: "/App/rsync"), updated = URL(fileURLWithPath: "/managed/engine/rsync")
     let system = URL(fileURLWithPath: "/usr/bin/rsync"), custom = URL(fileURLWithPath: "/custom/rsync")
     func info(_ version: String, open: Bool = false) -> EngineInfo {
         EngineInfo(version: version, isOpenrsync: open, supportsACLs: !open, supportsXattrs: !open)
     }
-    let probed: [(url: URL, info: EngineInfo?)] = [(bundled, info("3.5.1")), (brew, info("3.6.0")), (system, info("2.6.9", open: true))]
-    #expect(EngineLocator.choose(probed)?.url == brew)
-    #expect(EngineLocator.choose([(bundled, info("3.5.1")), (brew, info("3.5.1"))])?.url == bundled)
+    let probed: [(url: URL, info: EngineInfo?)] = [(bundled, info("3.5.1")), (updated, info("3.6.0")), (system, info("2.6.9", open: true))]
+    #expect(EngineLocator.choose(probed)?.url == updated)
+    #expect(EngineLocator.choose([(bundled, info("3.5.1")), (updated, info("3.5.1"))])?.url == bundled)
     #expect(EngineLocator.choose([(system, info("2.6.9", open: true)), (bundled, nil)])?.url == system)
     // openrsync'in sürüm numarası yüksek olsa bile tam rsync tercih edilir.
     #expect(EngineLocator.choose([(system, info("9.9.9", open: true)), (bundled, info("3.0.0"))])?.url == bundled)
-    #expect(EngineLocator.choose([(custom, info("3.0.9")), (brew, info("3.6.0"))], customPath: custom.path)?.url == custom)
+    #expect(EngineLocator.choose([(custom, info("3.0.9")), (updated, info("3.6.0"))], customPath: custom.path)?.url == custom)
     // Seçilen özel rsync çalışmıyorsa en iyisine düşülür.
-    #expect(EngineLocator.choose([(custom, nil), (brew, info("3.6.0"))], customPath: custom.path)?.url == brew)
+    #expect(EngineLocator.choose([(custom, nil), (updated, info("3.6.0"))], customPath: custom.path)?.url == updated)
     #expect(EngineLocator.choose([]) == nil)
 }
 
-@Test func candidateOrderEndsWithSystemRsync() {
-    let managed = URL(fileURLWithPath: "/tmp/managed")
-    let candidates = EngineLocator.candidates(customPath: "/custom/rsync", managedDirectory: managed, bundle: .main)
+@Test func candidateOrderEndsWithSystemRsync() throws {
+    let managed = FileManager.default.temporaryDirectory.appendingPathComponent("copiator-managed-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: managed, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: managed) }
+    let binary = managed.appendingPathComponent("rsync")
+    try Data("güncelleyicinin kurduğu rsync".utf8).write(to: binary)
+    let digest = try UpdateChecksums.sha256(of: binary)
+
+    let candidates = EngineLocator.candidates(customPath: "/custom/rsync", managedDirectory: managed, managedDigest: digest, bundle: .main)
     #expect(candidates.first?.path == "/custom/rsync")
     #expect(candidates.last?.path == "/usr/bin/rsync")
-    #expect(candidates.contains { $0.path == "/tmp/managed/rsync" })
-    #expect(candidates.contains { $0.path == "/opt/homebrew/bin/rsync" })
+    #expect(candidates.contains { $0.path == binary.path })
     #expect(Set(candidates.map(\.path)).count == candidates.count)
+    // Homebrew ve başka dış yollar kendiliğinden aranmaz; yalnızca kullanıcının seçtiği yol olarak kullanılabilir.
+    #expect(!candidates.contains { $0.path.hasPrefix("/opt/homebrew/") || $0.path.hasPrefix("/usr/local/") })
+    let chosen = EngineLocator.candidates(customPath: "/opt/homebrew/bin/rsync", managedDirectory: managed, managedDigest: nil, bundle: .main)
+    #expect(chosen.first?.path == "/opt/homebrew/bin/rsync")
+
+    // Yedek klasördeki rsync yalnızca güncelleyicinin kurduğu dosyaysa adaydır: kayıtlı özet yoksa ya da dosya sonradan
+    // değiştirildiyse çalıştırılmaz.
+    #expect(!EngineLocator.candidates(customPath: nil, managedDirectory: managed, managedDigest: nil, bundle: .main)
+        .contains { $0.path == binary.path })
+    try Data("başkasının bıraktığı rsync".utf8).write(to: binary)
+    #expect(!EngineLocator.candidates(customPath: nil, managedDirectory: managed, managedDigest: digest, bundle: .main)
+        .contains { $0.path == binary.path })
 }
 
 @Test func comparesEngineVersions() {

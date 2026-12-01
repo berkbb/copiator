@@ -121,7 +121,8 @@ extension AppModel {
     }
 
     /// Seçilen işleri duraklatılmış olarak kuyruğa ekler (denetimden geçemeyenler eklenmez) ve istenirse ayarları
-    /// uygular. Hiçbir iş kendiliğinden başlamaz. - Returns: Eklenemeyen işlerin nedeni (iş kimliğine göre).
+    /// uygular. Hiçbir iş kendiliğinden başlamaz; hedeften silme, Çöp'e taşıma, saklama kuralları ve dosyadaki yollar
+    /// gelmez (`CopyOptions.sanitizedForImport`). - Returns: Eklenemeyen işlerin nedeni (iş kimliğine göre).
     func importSetup(_ imported: [TransferJob], settings portable: PortableSettings?) -> [TransferJob.ID: String] {
         var failures: [TransferJob.ID: String] = [:]
         var added = 0
@@ -132,6 +133,7 @@ extension AppModel {
             }
             var job = job
             job.status = .paused
+            job.options = job.options.sanitizedForImport()
             appendImported(job)
             added += 1
         }

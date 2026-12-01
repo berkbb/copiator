@@ -56,7 +56,8 @@ public enum SetupTransfer {
         return try encoder.encode(Archive(format: format, version: version, exportedAt: now, jobs: portable, settings: settings))
     }
 
-    /// Dosyadaki işler ve ayarlar, içe aktarmaya hazır: yeni kimlikler, duraklatılmış, geçmişsiz.
+    /// Dosyadaki işler ve ayarlar, içe aktarmaya hazır: yeni kimlikler, duraklatılmış, geçmişsiz, onay isteyen seçimler kapalı
+    /// (`CopyOptions.sanitizedForImport`).
     public static func read<Settings: Codable>(_ data: Data, settings: Settings.Type, now: Date = Date()) throws -> Contents<Settings> {
         guard data.count <= maxSize else { throw Failure.tooLarge }
         let decoder = JSONDecoder()
@@ -65,7 +66,8 @@ public enum SetupTransfer {
         guard head.version <= version else { throw Failure.newerVersion(head.version) }
         guard let archive = try? decoder.decode(Archive<Settings>.self, from: data) else { throw Failure.notSetup }
         let jobs = archive.jobs.map {
-            TransferJob(kind: $0.kind, source: $0.source, destination: $0.destination, options: $0.options, status: .paused, createdAt: now)
+            TransferJob(kind: $0.kind, source: $0.source, destination: $0.destination, options: $0.options.sanitizedForImport(),
+                        status: .paused, createdAt: now)
         }
         return Contents(jobs: jobs, settings: archive.settings)
     }
@@ -89,5 +91,33 @@ public enum SetupTransfer {
     public static func remap(_ missing: Missing, to url: URL, in jobs: inout [TransferJob]) {
         guard let index = jobs.firstIndex(where: { $0.id == missing.job }) else { return }
         if missing.isSource { jobs[index].source = url } else { jobs[index].destination = url }
+    }
+}
+
+extension CopyOptions {
+    /// İçe aktarılan bir dosyadan (kurulum ya da rutin) gelen seçenekler. Dosya başkasından gelmiş ya da elle değiştirilmiş
+    /// olabilir; arayüzün ayrıca onay istediği seçimler dosyadan gelmez, kullanıcı onları bu Mac'te yeniden seçip onaylar:
+    /// hedeften silme (`--delete`), kaynağı Çöp'e taşıma ve anlık görüntü saklama kuralları. Kum havuzuna okuma ya da yazma
+    /// izni ekleyen yollar da (liste dosyaları, önceki yedek, eski sürümler klasörü, günlük ve toplu iş dosyası) öteki Mac'e
+    /// özgüdür ve çıkarılır; yolu olmadan sorun sayılan kipler (önceki yedek, toplu iş) kapanır.
+    public func sanitizedForImport() -> CopyOptions {
+        var options = self
+        options.deleteExtraneous = false
+        options.trashSourceAfterCopy = false
+        options.snapshots.keepLast = nil
+        options.snapshots.keepDaily = nil
+        options.snapshots.keepWeekly = nil
+        options.snapshots.keepMonthly = nil
+        options.advanced.includeFromFile = nil
+        options.advanced.excludeFromFile = nil
+        options.advanced.filesFromFile = nil
+        options.advanced.conflictExcludeFile = nil
+        options.advanced.referenceMode = .none
+        options.advanced.referenceDirectory = nil
+        options.advanced.backupDirectory = nil
+        options.advanced.logFile = nil
+        options.advanced.batchMode = .off
+        options.advanced.batchFile = nil
+        return options
     }
 }

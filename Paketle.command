@@ -1,5 +1,5 @@
 #!/bin/bash
-# Finder'da çift tıklayınca Copiator'ı paketler (.app, .dmg; rsync dahil, evrensel).
+# Finder'da çift tıklayınca Copiator'ı paketler (.app, .dmg; rsync dahil, arm64).
 cd "$(dirname "$0")" || exit 1
 ./Scripts/package.sh "$@"
 STATUS=$?

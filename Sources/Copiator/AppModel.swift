@@ -2784,7 +2784,7 @@ enum AppInfo {
     static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1" }
     /// GitHub deposu ("sahip/ad"); tek kaynağı Info.plist'teki CopiatorRepository anahtarıdır.
     static var repository: String {
-        Bundle.main.object(forInfoDictionaryKey: "CopiatorRepository") as? String ?? "berkbb/copiator-mac-universal"
+        Bundle.main.object(forInfoDictionaryKey: "CopiatorRepository") as? String ?? "berkbb/copiator"
     }
     static var currentYear: String { String(Calendar.current.component(.year, from: .now)) }
 }

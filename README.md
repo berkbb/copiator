@@ -1,6 +1,6 @@
 # Copiator
 
-A native backup and sync app for macOS 26+, built with SwiftUI and Liquid Glass on top of [rsync](https://rsync.samba.org). It is built as a universal app (Apple Silicon + Intel), and a dependency-free universal rsync 3.5.2 ships inside the app bundle.
+A native backup and sync app for macOS 26+, built with SwiftUI and Liquid Glass on top of [rsync](https://rsync.samba.org). It is built for Apple Silicon (`arm64`), and a dependency-free `arm64` rsync 3.5.2 ships inside the app bundle.
 
 Copiator copies from a local disk to a local disk (internal, external, USB or network-mounted volumes). The job model and the engine layer are engine-independent, so other engines can be added as new job kinds.
 
@@ -67,9 +67,9 @@ Copiator copies from a local disk to a local disk (internal, external, USB or ne
 
 ## Installation
 
-**Requires:** macOS 26 (Tahoe) or later. Runs on Apple Silicon and Intel Macs.
+**Requires:** macOS 26 (Tahoe) or later on Apple Silicon.
 
-1. Download the latest `Copiator-<version>.dmg` from the [Releases](https://github.com/berkbb/copiator-mac-universal/releases) page.
+1. Download the latest `Copiator-<version>.dmg` from the [Releases](https://github.com/berkbb/copiator/releases) page.
 2. Optionally verify the download in the folder you downloaded it to:
    ```bash
    shasum -a 256 -c SHA256SUMS.txt --ignore-missing
@@ -93,14 +93,14 @@ Copiator copies from a local disk to a local disk (internal, external, USB or ne
 
 Double-click in Finder:
 
-- **`Paketle.command`** (package): runs the tests and produces a universal `build/Copiator.app` plus a `.dmg`, two Ed25519 signatures (`.dmg.sig` for Copiator 1.2.7 and earlier, the version-bound `.dmg.relsig`) and `SHA256SUMS.txt` under `dist/`.
+- **`Paketle.command`** (package): runs the tests and produces an `arm64` `build/Copiator.app` plus a `.dmg`, two Ed25519 signatures (`.dmg.sig` for Copiator 1.2.7 and earlier, the version-bound `.dmg.relsig`) and `SHA256SUMS.txt` under `dist/`.
 - **`rsync-Guncelle.command`** (update rsync): updates `Vendor/rsync` and, if present, the rsync inside `build/Copiator.app`.
 - **`Yayimla.command`** (publish): shows a dry run first; if you confirm, packages the release and uploads it to GitHub Releases. GitHub Actions is not used.
 
 The same tasks from the terminal:
 
 ```bash
-./Scripts/build-rsync.sh              # build Vendor/rsync from the v3.5.2 tag (universal, /usr/lib only)
+./Scripts/build-rsync.sh              # build Vendor/rsync from the v3.5.2 tag (arm64, /usr/lib only)
 ./Scripts/update-rsync.sh check       # is a newer rsync available?
 ./Scripts/update-rsync.sh install     # download, verify, build and install into Vendor/rsync
 ./Scripts/build_app.sh                # build/Copiator.app only

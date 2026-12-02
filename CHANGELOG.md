@@ -35,7 +35,7 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ### Security
 
-- The update check now accepts a release page and download addresses only under `https://github.com/berkbb/copiator-mac-universal/releases/` (`AppUpdateChecker.isReleaseURL`); an answer that points to another site, a `file://` address or a custom URL scheme is ignored.
+- The update check now accepts a release page and download addresses only under `https://github.com/berkbb/copiator/releases/` (`AppUpdateChecker.isReleaseURL`); an answer that points to another site, a `file://` address or a custom URL scheme is ignored.
 
 ### Fixed
 

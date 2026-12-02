@@ -3,7 +3,7 @@
 ## Requirements
 
 - macOS 26 or later
-- Xcode 26 or later (Swift 6.2+). The universal build needs full Xcode; the Command Line Tools are not enough.
+- Xcode 26 or later (Swift 6.2+). Building the `.app` bundle and App Intents metadata needs full Xcode; the Command Line Tools are not enough.
 - To rebuild rsync from its git tag: `autoconf` (`brew install autoconf`). Building from a release tarball (what the in-app updater does) needs only the Command Line Tools.
 
 ## Folder layout
@@ -155,10 +155,9 @@ Copiator/
 
 ## Bundled rsync
 
-`Scripts/build-rsync.sh` clones `RsyncProject/rsync` at `v3.5.2` (or builds the release tarball `update-rsync.sh` hands it), builds arm64 and x86_64 separately with `--disable-xxhash --disable-zstd --disable-lz4 --disable-openssl --disable-md2man --disable-idn --with-included-popt` (ACL, xattr and iconv on), joins them with `lipo -create`, checks with `otool -L` that only `/usr/lib` libraries are used, ad-hoc signs it and writes `Vendor/rsync/SOURCE.txt`.
+`Scripts/build-rsync.sh` clones `RsyncProject/rsync` at `v3.5.2` (or builds the release tarball `update-rsync.sh` hands it), builds `arm64` with `--disable-xxhash --disable-zstd --disable-lz4 --disable-openssl --disable-md2man --disable-idn --with-included-popt` (ACL, xattr and iconv on), checks with `otool -L` that only `/usr/lib` libraries are used, ad-hoc signs it and writes `Vendor/rsync/SOURCE.txt`.
 
-- The git tag has no generated `configure.sh`; the script recreates `aclocal.m4` from rsync's own `m4/*.m4` (rsync does not use automake) and runs `autoconf`/`autoheader`. `.git` is removed before building so the version reads `3.5.2`, as in release tarballs.
-- x86_64 is cross-configured (`--host=x86_64-apple-darwin`) with the arm64 run's cached test results, because macOS 27 may have no Rosetta to run x86_64 test programs.
+- The `configure.sh` script is generated before building because the git tag omits it.
 - The binary built from the git tag and the one built from the release tarball are byte-identical (same SHA-256).
 - rsync 3.5.2 prints byte counts with a `B` suffix and rates as `B/s`, `KB/s`, `MB/s` (`RsyncProgressParser` reads both this and the 3.5.1 form), and escapes "terminal control characters" in names and messages by the active locale. Copiator therefore passes `-8` in every call (`-rltDh8X`, names in the itemized output stay raw bytes) and starts rsync with a UTF-8 character locale (`CommandRunner.childEnvironment`: `LC_CTYPE=UTF-8` unless `LC_ALL`, `LC_CTYPE` or `LANG` already names UTF-8; an app opened from Finder has no `LANG`), which `-8` does not do for the paths in error messages. Measured with `env -i`: without either, `Fotoğraflar` arrives as `Foto\#237raflar`.
 
@@ -193,7 +192,7 @@ swift test                                   # all suites; real-rsync tests use 
 COPIATOR_VOLUME_TESTS=1 swift test           # also copy to real FAT32 and exFAT disk images (hdiutil)
 COPIATOR_STRESS_FILES=20000 swift test --filter StressTests
 COPIATOR_SNAPSHOT_DIR=/tmp/copiator-ui swift test --filter ViewRenderTests   # PNGs of the main screens
-./Scripts/build_app.sh                       # universal build/Copiator.app (ARCHS=native for this Mac only)
+./Scripts/build_app.sh                       # arm64 build/Copiator.app
 ./Scripts/package.sh                         # tests + .app + dist/Copiator-<version>.dmg (+ .sig, .relsig, SHA256SUMS.txt)
 ```
 
@@ -223,7 +222,7 @@ Test settings never reach `~/Library/Preferences`. A `UserDefaults(suiteName:)` 
 
 `package.sh` signs the `.dmg` with the Ed25519 key in the login keychain (`com.babadogantech.copiator.update-signing`; the public key is `CopiatorUpdatePublicEDKey` in Info.plist; a backup lives in the git-ignored `.secrets/`) and writes two signatures, verifying each and stopping when either fails: `Copiator-<version>.dmg.sig` covers only the bytes of the `.dmg` (`update_signing.swift sign` / `verify`) and exists because Copiator 1.2.7 and earlier require it; `Copiator-<version>.dmg.relsig` covers `copiator-update-v1\n<version>\n<SHA-256 of the .dmg>\n` (`sign-release` / `verify-release`, the same message as `UpdateSignature.message` in `AppUpdate.swift`; change both together). The app from the next release on requires `.dmg.relsig` and refuses a signature made for another version, so an old signed `.dmg` cannot be served as a newer release; it does not accept `.dmg.sig`. `release.sh` uploads the `.dmg`, both signatures and `SHA256SUMS.txt`; keep publishing `.dmg.sig` as long as 1.2.7 or older installations should be able to update. When the `## [<version>]` section of `CHANGELOG.md` is over 120,000 bytes (GitHub's release body limit is 125,000 characters), `release.sh` replaces the notes with a link to that section at the release tag. The repository's single source is `CopiatorRepository` in Info.plist.
 
-**Privacy:** the app asks before its first network request. If allowed, at launch it requests only the public release lists of `berkbb/copiator-mac-universal` and `RsyncProject/rsync`.
+**Privacy:** the app asks before its first network request. If allowed, at launch it requests only the public release lists of `berkbb/copiator` and `RsyncProject/rsync`.
 
 ## Agent tooling (`.agents/` and Graphify)
 
@@ -243,7 +242,6 @@ The output goes to the git-ignored `graphify-out/`. The Claude Code skill and it
 
 - Interface timings (2026-11-24: routine editor, job list, background saves, diagnostic report) were measured off-screen in a debug build with synthetic data, by a temporary test that renders the views in an `NSHostingView` and times layout, and by `sample` on the test process. The release build and a real window were not measured; the off-screen harness draws in software and overstates drawing time. Not measured at all: the snapshot browser, the integrity check, the duplicate finder and the clean-up sheet. Still seen in that harness: 55 to 110 ms when a job starts and when it finishes, and about 35 ms to select a job when the list holds 1,000 (22 ms with 5). In samples of 14 short runs the app's own code took about 25 ms in total at start and finish; the rest was drawing (CoreGraphics), which only a real window can measure fairly.
 
-- The x86_64 slices (app and rsync) build and link correctly, but could not be run on this Mac (macOS 27 without Rosetta). They should be tried on an Intel Mac.
 - The real-app stress round passed on 2026-11-04 (core round and app round with Accessibility). The Finder service and drag and drop are still to be tried by hand.
 - The app is ad-hoc signed and not notarized. Releases are distributed through GitHub Releases.
 - Notifications: macOS 26 refuses notification permission (UNErrorDomain code 1, "Notifications are not allowed for this application") to an app opened outside `/Applications`, whatever its signature; the same ad-hoc build gets the prompt when opened from `/Applications`. Found in the hands-on round of 2026-11-04; Copiator now asks at launch and shows a banner when the permission is blocked. The Dock progress found missing in the same round was fixed by drawing the tile.

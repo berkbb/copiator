@@ -30,11 +30,11 @@ COPIATOR_AI_EVAL=1 COPIATOR_AI_EVAL_REPORT=/path/report.md swift test --filter A
 ./Scripts/stress-test.sh                                            # large tree + real app round
 ```
 
-### Step 3: Verify the Universal App Bundle (when packaging)
+### Step 3: Verify the arm64 App Bundle (when packaging)
 ```bash
 ./Scripts/build_app.sh && ./Scripts/verify_bundle.sh
 ```
-- Checks universal `Copiator` and `rsync`, rsync linked only to `/usr/lib`, updater scripts, license files, per-language strings and the code signature.
+- Checks `arm64` `Copiator` and `rsync`, rsync linked only to `/usr/lib`, updater scripts, license files, per-language strings and the code signature.
 
 ### Step 4: Provenance Audit
 ```bash

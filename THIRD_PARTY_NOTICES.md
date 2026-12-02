@@ -24,7 +24,7 @@ binary from it. Users can replace the executable at any time (Settings › Advan
 ## Arhivar (derived components)
 
 Some components of Copiator are derived from Arhivar (GNU General Public License, version 3 only, `GPL-3.0-only`;
-Copyright (C) 2026 Babadogan Tech and Edu), https://github.com/berkbb/arhivar-mac-universal: the process runner, the
+Copyright (C) 2026 Babadogan Tech and Edu), https://github.com/berkbb/arhivar: the process runner, the
 `sandbox-exec` profile generator, the disk space checks, quarantine propagation, open-safety helpers, the localization
 engine, the update checker and signature verification, the progress overlay, the license viewer, the app log and its
 Console-like log window (`AppLog`, `LogStore`, `ConsoleView`), the build, packaging and release scripts, and the test
@@ -35,7 +35,7 @@ license (`GPL-3.0-only`, `LICENSE`); the derived code is distributed as part of 
 
 The Dock tile drawing (the drawn progress bar and speed pill, `DockTileView`, and the `DockProgress` tile surface) and
 its tests are derived from Descarcator (GNU General Public License, version 3 only, `GPL-3.0-only`; Copyright (C) 2026
-Babadogan Tech and Edu), https://github.com/berkbb/descarcator-mac-universal. Descarcator and Copiator have the same
+Babadogan Tech and Edu), https://github.com/berkbb/descarcator. Descarcator and Copiator have the same
 copyright holder and the same license (`GPL-3.0-only`, `LICENSE`); the derived code is distributed as part of Copiator
 under GPL-3.0-only.
 
@@ -44,7 +44,7 @@ under GPL-3.0-only.
 The Full Disk Access check (probing places only that permission opens, and the System Settings link in
 `FullDiskAccess`) and the orange permission banner with its "Open System Settings" and "Later" buttons
 (`PermissionBanners`) are derived from Curatare (GNU General Public License, version 3 only, `GPL-3.0-only`;
-Copyright (C) 2026 Babadogan Tech and Edu), https://github.com/berkbb/curatare-mac-universal. Curatare and Copiator
+Copyright (C) 2026 Babadogan Tech and Edu), https://github.com/berkbb/curatare. Curatare and Copiator
 have the same copyright holder and the same license (`GPL-3.0-only`, `LICENSE`); the derived code is distributed as
 part of Copiator under GPL-3.0-only.
 

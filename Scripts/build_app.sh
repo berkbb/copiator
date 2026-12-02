@@ -1,10 +1,10 @@
 #!/bin/bash
-# Copiator.app paketini derler ve hazırlar (varsayılan: evrensel arm64 + x86_64).
+# Copiator.app paketini derler ve hazırlar (arm64).
 #
 # Ortam değişkenleri:
 #   RSYNC_DIR     Pakete eklenecek rsync klasörü (varsayılan: Vendor/rsync)
 #   CONFIG        debug | release (varsayılan: release)
-#   ARCHS         Derlenecek mimariler (varsayılan: "arm64 x86_64"; yalnızca bu Mac için: ARCHS=native)
+#   ARCHS         Derlenecek mimariler (varsayılan: "arm64")
 #   SIGN_IDENTITY İmza kimliği (varsayılan: "-", ad-hoc). Ör. "Developer ID Application: Ad (TAKIM)".
 #                 Sertleştirilmiş çalışma zamanı her imzada açıktır (ad-hoc dahil: DYLD_INSERT_LIBRARIES ile uygulamaya
 #                 kitaplık yüklenemez); zaman damgası yalnızca ad-hoc dışındaki kimliklerde eklenir.
@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RSYNC_DIR="${RSYNC_DIR:-$ROOT/Vendor/rsync}"
 CONFIG="${CONFIG:-release}"
-ARCHS="${ARCHS:-arm64 x86_64}"
+ARCHS="${ARCHS:-arm64}"
 APP="$ROOT/build/Copiator.app"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 SIGN_ARGS=(--force --sign "$SIGN_IDENTITY" --options runtime)

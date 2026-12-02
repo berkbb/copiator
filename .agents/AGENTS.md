@@ -6,7 +6,7 @@
 
 ## 1. Project Identity & Mission
 
-**Copiator** (`copiator-mac-universal`, bundle id `com.babadogantech.copiator`) is a native macOS 26 (Tahoe) universal (`arm64` + `x86_64`) local backup and sync app built with Swift 6.2 and SwiftUI (Liquid Glass). Its engine is `rsync`, run as a separate process inside an isolated kernel sandbox (`sandbox-exec`). License: **GPL-3.0-only** (the bundled rsync keeps its own GPL-3.0-or-later license).
+**Copiator** (`copiator`, bundle id `com.babadogantech.copiator`) is a native macOS 26 (Tahoe) Apple Silicon (`arm64`) local backup and sync app built with Swift 6.2 and SwiftUI (Liquid Glass). Its engine is `rsync`, run as a separate process inside an isolated kernel sandbox (`sandbox-exec`). License: **GPL-3.0-only** (the bundled rsync keeps its own GPL-3.0-or-later license).
 
 ### Constitutional Invariants (Non-Negotiable)
 

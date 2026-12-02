@@ -5,10 +5,10 @@
 
 ---
 
-## Episode 1: No Rosetta → x86_64 `configure` Cannot Run Its Test Programs
-- **Context:** Building a universal rsync on Apple Silicon running macOS 27.
-- **Root Cause:** `arch -x86_64 /usr/bin/true` fails ("Bad CPU type"): no Rosetta, so autoconf's run tests for an x86_64 build cannot execute.
-- **Guardrail:** Configure arm64 natively with `--cache-file`, strip `ac_cv_env_*`/host/compiler entries from the cache, and cross-configure x86_64 with `--host=x86_64-apple-darwin` plus the cached results (`Scripts/build-rsync.sh`). The x86_64 slice cannot be run-tested on such a Mac; say so.
+## Episode 1: Apple Silicon (`arm64`) Native Toolchain Baseline (Retired Legacy Cross-Compile)
+- **Context:** Building rsync natively on Apple Silicon running macOS 27.
+- **Root Cause:** Older cross-architecture configuration tried running foreign test programs during autoconf on Apple Silicon Macs without Rosetta.
+- **Guardrail:** Standardized Copiator strictly on Apple Silicon (`arm64`) native builds (`Scripts/build-rsync.sh`) on 2026-12-02, retiring non-`arm64` slices completely.
 
 ## Episode 2: rsync Git Tags Lack `configure.sh`; `.git` Changes the Version
 - **Root Cause:** `configure` calls `prepare-source`, which needs `aclocal` (automake) to regenerate `configure.sh`; and `mkgitver` turns the version into `3.5.1-g<commit>` whenever `.git` exists.

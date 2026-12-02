@@ -45,7 +45,7 @@
 	<key>CFBundleVersion</key>
 	<string>17</string>
 	<key>CopiatorRepository</key>
-	<string>berkbb/copiator-mac-universal</string>
+	<string>berkbb/copiator</string>
 	<key>CopiatorUpdatePublicEDKey</key>
 	<string>rvOUO4PYU1euUgKAdCb+xOnw5wGGXl12R2wbMEMmHEw=</string>
 	<key>LSApplicationCategoryType</key>

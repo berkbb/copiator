@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copiator'ı dağıtıma hazır paketler: evrensel .app, .dmg, .dmg.sig, .dmg.relsig ve SHA256SUMS.txt (rsync motoru dahil).
+# Copiator'ı dağıtıma hazır paketler: arm64 .app, .dmg, .dmg.sig, .dmg.relsig ve SHA256SUMS.txt (rsync motoru dahil).
 #
 # Kullanım: package.sh [--skip-tests] [--update-rsync]
 #   --skip-tests   Testleri çalıştırmadan paketle
@@ -49,12 +49,12 @@ ENGINE_ARCHS="$(lipo -archs "$ENGINE")"
 echo "▸ Paketteki rsync: ${ENGINE_VERSION:-okunamadı} ($ENGINE_ARCHS)"
 # Motor, uygulamanın derlendiği her mimariyi içermeli; yoksa o Mac'lerde Copiator motorsuz kalır (build_app.sh ile aynı
 # ARCHS değişkeni; native = yalnızca bu Mac).
-REQUIRED_ARCHS="${ARCHS:-arm64 x86_64}"
+REQUIRED_ARCHS="${ARCHS:-arm64}"
 [ "$REQUIRED_ARCHS" != native ] || REQUIRED_ARCHS="$(uname -m)"
 for arch in $REQUIRED_ARCHS; do
   case " $ENGINE_ARCHS " in
     *" $arch "*) ;;
-    *) echo "HATA: Paketteki rsync $arch içermiyor ($ENGINE_ARCHS). Scripts/update-rsync.sh install --force çalıştırın (build-rsync.sh evrensel derler)." >&2; exit 1 ;;
+    *) echo "HATA: Paketteki rsync $arch içermiyor ($ENGINE_ARCHS). Scripts/update-rsync.sh install --force çalıştırın (build-rsync.sh arm64 derler)." >&2; exit 1 ;;
   esac
 done
 "$ROOT/Scripts/verify_bundle.sh" "$APP"

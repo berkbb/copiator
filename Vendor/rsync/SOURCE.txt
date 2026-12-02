@@ -5,11 +5,10 @@ commit=(sürüm paketi: rsync-3.5.2.tar.gz, sha256 a10d591825251e070f74c98df3daa
 url=https://github.com/RsyncProject/rsync/tree/v3.5.2
 source=https://github.com/RsyncProject/rsync.git
 license=GPL-3.0-or-later (COPYING)
-sha256=ee76da7f7d8bab75a6f89eeaaa042ea12b040c631de7df6bd556b3db85df773f
-archs=x86_64 arm64
+sha256=0e33696bff091d8ea574bfc2f134ce65463921c435b39bb2d52745b13110c283
+archs=arm64
 min_macos=26.0
 configure_flags=--disable-xxhash --disable-zstd --disable-lz4 --disable-openssl --disable-md2man --disable-idn --with-included-popt
-configure_flags_x86_64_extra=--host=x86_64-apple-darwin --build=aarch64-apple-darwin --disable-roll-simd --disable-md5-asm --disable-roll-asm
 dependencies=/usr/lib/libSystem.B.dylib /usr/lib/libcharset.1.dylib /usr/lib/libiconv.2.dylib
 configure_generated_with=(configure.sh hazır geldi)
 built_with=Apple clang version 21.0.0 (clang-2100.4.1.1)

@@ -1,7 +1,6 @@
 #!/bin/bash
-# rsync'i resmî kaynağından (github.com/RsyncProject/rsync) derleyip Vendor/rsync/ altına evrensel
-# (arm64 + x86_64), bağımlılıksız bir ikili olarak koyar. Copiator rsync'i yalnızca ayrı süreç olarak çalıştırır;
-# hiçbir zaman bağlamaz (link etmez).
+# rsync'i resmî kaynağından (github.com/RsyncProject/rsync) derleyip Vendor/rsync/ altına arm64, bağımlılıksız bir ikili
+# olarak koyar. Copiator rsync'i yalnızca ayrı süreç olarak çalıştırır; hiçbir zaman bağlamaz (link etmez).
 #
 # Kullanım: build-rsync.sh [--tag v3.5.1] [--tarball DOSYA] [--dest DIR] [--keep-work]
 #   --tag TAG        Derlenecek etiket (varsayılan: v3.5.1)
@@ -9,12 +8,8 @@
 #   --dest DIR       Çıktı klasörü (varsayılan: Vendor/rsync)
 #   --keep-work      Derleme klasörünü silme (hata ayıklamak için)
 #
-# Adımlar: clone → etiket → arm64 ve x86_64 için ayrı configure + make → lipo -create → otool -L ile yalnızca
-# /usr/lib bağımlılığı denetimi → ad-hoc imza → SOURCE.txt (sürüm, commit, URL, SHA-256, configure bayrakları).
-#
-# x86_64 çapraz derlenir (--host): macOS 27'de Rosetta olmayabilir, configure'ün deneme programları x86_64 olarak
-# çalıştırılamaz. Bu yüzden önce yerel (arm64) configure çalışır, deneme sonuçları önbelleğe yazılır ve x86_64
-# configure aynı önbelleği kullanır (iki mimari de aynı macOS libc'sini ve aynı tür boyutlarını kullanır).
+# Adımlar: clone → etiket → arm64 için configure + make → otool -L ile yalnızca /usr/lib bağımlılığı denetimi →
+# ad-hoc imza → SOURCE.txt (sürüm, commit, URL, SHA-256, configure bayrakları).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -109,26 +104,17 @@ build_arch() {
   [ "$(lipo -archs "$dir/rsync")" = "$arch" ] || fail "[$arch] beklenmeyen mimari: $(lipo -archs "$dir/rsync")"
 }
 
-# 1) Yerel mimari (deneme programları çalışabilir); sonuçlar önbelleğe yazılır.
-build_arch arm64 --cache-file="$WORK/arm64.cache"
+build_arch arm64
 
-# 2) x86_64: önbellekteki deneme sonuçlarıyla çapraz derleme. Ortam ve mimari kayıtları atılır; yoksa configure
-#    "önbellek başka bir ortamda üretildi" diye durur. SIMD/asm denetimleri mimariye özgü olduğu için kapalıdır.
-grep -v -E '^(ac_cv_env_|ac_cv_host|ac_cv_build|ac_cv_target|ac_cv_prog_c|ac_cv_c_compiler|ac_cv_objext|ac_cv_exeext)' \
-  "$WORK/arm64.cache" > "$WORK/x86_64.cache"
-build_arch x86_64 --host=x86_64-apple-darwin --build=aarch64-apple-darwin --cache-file="$WORK/x86_64.cache" \
-  --disable-roll-simd --disable-md5-asm --disable-roll-asm
-
-log "lipo -create"
 mkdir -p "$WORK/out"
-lipo -create "$WORK/build-arm64/rsync" "$WORK/build-x86_64/rsync" -output "$WORK/out/rsync"
+cp "$WORK/build-arm64/rsync" "$WORK/out/rsync"
 strip -x "$WORK/out/rsync"
 chmod 755 "$WORK/out/rsync"
 ARCHS="$(lipo -archs "$WORK/out/rsync")"
-[ "$ARCHS" = "x86_64 arm64" ] || [ "$ARCHS" = "arm64 x86_64" ] || fail "Evrensel ikili değil: $ARCHS"
+[ "$ARCHS" = "arm64" ] || fail "arm64 ikilisi değil: $ARCHS"
 
 log "Bağımlılıklar denetleniyor (otool -L)"
-DEPS="$(otool -L -arch all "$WORK/out/rsync" | awk '$0 !~ /:$/ && $1 ~ /^\// { print $1 }' | sort -u)"
+DEPS="$(otool -L -arch arm64 "$WORK/out/rsync" | awk '$0 !~ /:$/ && $1 ~ /^\// { print $1 }' | sort -u)"
 echo "$DEPS" | sed 's/^/    /' >&2
 while IFS= read -r dep; do
   [ -z "$dep" ] && continue
@@ -165,7 +151,6 @@ cp "$WORK/src/NEWS.md" "$DEST/NEWS.md"
   echo "archs=$ARCHS"
   echo "min_macos=$MIN_MACOS"
   echo "configure_flags=${CONFIGURE_FLAGS[*]} ${EXTRA_FLAGS[*]}"
-  echo "configure_flags_x86_64_extra=--host=x86_64-apple-darwin --build=aarch64-apple-darwin --disable-roll-simd --disable-md5-asm --disable-roll-asm"
   echo "dependencies=$(echo "$DEPS" | tr '\n' ' ' | sed 's/ $//')"
   echo "configure_generated_with=$GENERATED_WITH"
   echo "built_with=$(xcrun clang --version | head -1)"

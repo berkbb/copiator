@@ -12,8 +12,8 @@
 # klasörü güncellenir.
 #
 # rsync yalnızca kaynak kodu yayımlar (macOS ikilisi yoktur). Kurulum: sürüm paketini indirir, GitHub'ın bildirdiği
-# SHA-256 ile doğrular, build-rsync.sh ile bu Mac'te evrensel (arm64 + x86_64) derler, Mach-O ve --version
-# denetimlerinden sonra tek adımda yerine taşır. Derleme için Xcode Komut Satırı Araçları gerekir.
+# SHA-256 ile doğrular, build-rsync.sh ile bu Mac'te arm64 olarak derler, Mach-O ve --version denetimlerinden sonra tek
+# adımda yerine taşır. Derleme için Xcode Komut Satırı Araçları gerekir.
 #
 # Makine tarafından okunacak sonuçlar stdout'a KEY=value satırları olarak, insan için mesajlar stderr'e yazılır.
 # Copiator arayüzü de bu betiği çalıştırır.

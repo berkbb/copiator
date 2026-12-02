@@ -21,7 +21,7 @@ struct EngineIntegrationTests {
         return (result, events.values)
     }
 
-    @Test func bundledRsyncIsUniversalAndCurrent() async throws {
+    @Test func bundledRsyncIsArm64AndCurrent() async throws {
         let rsync = try #require(vendoredRsync)
         let info = try #require(await EngineLocator.probe(rsync))
         #expect(info.version == "3.5.2")

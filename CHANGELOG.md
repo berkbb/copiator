@@ -5,6 +5,14 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-02
+
+### Changed
+
+- **Apple Silicon (`arm64`) only:** Dropped Intel (`x86_64`) universal builds; `Scripts/build_app.sh`, `Scripts/package.sh`, `Scripts/verify_bundle.sh`, `Scripts/build-rsync.sh`, and `Scripts/update-rsync.sh` now target and verify `arm64` strictly.
+- **Vendored `rsync` (3.5.2) updated to `arm64`-only:** Replaced the universal `Vendor/rsync/rsync` binary with an `arm64`-only build and updated `Vendor/rsync/SOURCE.txt`.
+- **Repository renamed to `berkbb/copiator`:** Updated `CopiatorRepository` in `Support/Info.plist`, `AppModel` fallback, scripts, tests, and documentation from `berkbb/copiator-mac-universal` to `berkbb/copiator`.
+
 ## [1.2.7] — 2026-12-01
 
 ### Security

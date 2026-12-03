@@ -1,10 +1,37 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import CoreText
+import Darwin
 import Foundation
 import ImageIO
+import os
 import Testing
 import UniformTypeIdentifiers
 @testable import CopiatorCore
+
+private let trackedCopiatorWorkspaces = OSAllocatedUnfairLock(initialState: [URL]())
+private let installCopiatorWorkspaceCleanup: Void = {
+    atexit {
+        for url in trackedCopiatorWorkspaces.withLock({ $0 }) {
+            removeCopiatorWorkspace(at: url)
+        }
+    }
+}()
+
+private func removeCopiatorWorkspace(at root: URL) {
+    let fm = FileManager.default
+    guard fm.fileExists(atPath: root.path) else { return }
+    _ = chflags(root.path, 0)
+    _ = chmod(root.path, 0o755)
+    // Salt okunur veya kilitli bırakılmış klasörler de silinebilsin.
+    if let enumerator = fm.enumerator(at: root, includingPropertiesForKeys: [.isDirectoryKey]) {
+        for case let item as URL in enumerator {
+            _ = chflags(item.path, 0)
+            let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+            _ = chmod(item.path, isDir ? 0o755 : 0o644)
+        }
+    }
+    try? fm.removeItem(at: root)
+}
 
 /// Paket kökü (Tests/CopiatorCoreTests/… → kök).
 let packageRoot = URL(fileURLWithPath: #filePath)
@@ -29,18 +56,16 @@ final class Workspace {
     let root: URL
 
     init(_ name: String = "CopiatorTest") throws {
+        _ = installCopiatorWorkspaceCleanup
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        root = SandboxProfile.resolved(base)
+        let resolved = SandboxProfile.resolved(base)
+        root = resolved
+        trackedCopiatorWorkspaces.withLock { $0.append(resolved) }
     }
 
     deinit {
-        // Salt okunur bırakılmış klasörler de silinebilsin.
-        if let enumerator = FileManager.default.enumerator(atPath: root.path) {
-            for case let path as String in enumerator { chmod(root.appendingPathComponent(path).path, 0o755) }
-        }
-        chmod(root.path, 0o755)
-        try? FileManager.default.removeItem(at: root)
+        removeCopiatorWorkspace(at: root)
     }
 
     func url(_ path: String) -> URL { root.appendingPathComponent(path) }

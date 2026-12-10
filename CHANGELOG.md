@@ -5,6 +5,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-10
+
+### Added
+
+- **Update band in the main window:** a newer Copiator or rsync version found by a check, the silent one at launch included, is now announced at the top of the main window, as in Arhivar, Curatare and Descarcator. Copiator and rsync each have their own row and button (**Download** for Copiator, which verifies the Ed25519 signature as in Settings, **Install** for rsync); **Later** hides that version until the next launch. Before this the launch check showed its result only in Settings › Advanced.
+
 ## [1.3.0] — 2026-12-02
 
 ### Changed

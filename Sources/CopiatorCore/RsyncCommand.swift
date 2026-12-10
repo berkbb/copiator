@@ -283,8 +283,17 @@ public enum RsyncCommand {
         // (ğ, ş, Ğ, Ş'nin ikinci baytı) "\#237" gibi kaçışlanır, ad bozulur. `-8` yalnızca yüksek bitli baytları olduğu
         // gibi bırakır; gerçek denetim karakterleri ("\#012") yine kaçışlanır ve `ItemizeParser.unescape` çözer. openrsync
         // da kabul eder.
-        return [xattrs ? "-rltDh8X" : "-rltDh8"]
+        // macOS, izlediği bir sürecin (ya da onun alt sürecinin) oluşturduğu her dosyaya `com.apple.provenance`
+        // özniteliğini kendisi ekler: kaynakta yoktur, hedefte vardır. `-X` ile rsync bunu fark sayar: her çalıştırmada
+        // her dosyanın öznitelikleri "değişmiş" görünür (`.f........x`) ve `--link-dest` değişmeyen dosyayı sabit
+        // bağlantı yerine yeniden kopyalar (anlık görüntüler tam yer kaplar). Öznitelik kuralı (`x` değiştiricisi
+        // yalnızca öznitelik adlarına uygulanır, dosya kurallarını etkilemez) bu sistem özniteliğini kopyalamanın ve
+        // karşılaştırmanın dışında tutar; öteki öznitelikler korunur.
+        return xattrs ? ["-rltDh8X", provenanceFilter] : ["-rltDh8"]
     }
+
+    /// macOS'un kendi eklediği `com.apple.provenance` özniteliğini `-X` kapsamından çıkaran kural (bkz. `baseFlags`).
+    static let provenanceFilter = "--filter=-x com.apple.provenance"
 
     /// İzinler (-pogA) ve zaman penceresi. exFAT/FAT/NTFS hedef izin, sahip, grup ve ACL saklayamaz: bayraklar hiç
     /// verilmez (verilseydi her dosyada "chown/chmod failed" uyarısı ve 23 kodu gelirdi). FAT zamanları 2 saniyelik

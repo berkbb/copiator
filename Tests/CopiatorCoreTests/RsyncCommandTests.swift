@@ -15,12 +15,12 @@ private func env(_ fs: FileSystemKind = .apfs, engine: EngineInfo = fullEngine, 
 private let systemExcludes = (RsyncCommand.systemExclusions + RsyncCommand.windowsLeftoverPatterns + ["/" + ArchiveIntegrity.manifestName])
     .map { "--exclude=\($0)" }
 
-/// Varsayılan yerel kopya: -rltDh8X --info=progress2 -i --partial, sistem klasörleri dışarıda, "--"dan sonra yollar.
+/// Varsayılan yerel kopya: -rltDh8X, com.apple.provenance öznitelik kuralı, --info=progress2 -i --partial, sistem klasörleri dışarıda, "--"dan sonra yollar.
 /// `-i` geri alma kaydı içindir; anlık görüntülü işte, değişiklik günlüğü açıkken (zaten var) ve yalnızca toplu iş dosyası
 /// yazılırken (hedef değişmez) eklenmez.
 @Test func defaultTransferArguments() {
     let arguments = RsyncCommand.transfer(job(), environment: env())
-    #expect(arguments == ["-rltDh8X", "--info=progress2", "-i", "--partial"] + systemExcludes
+    #expect(arguments == ["-rltDh8X", "--filter=-x com.apple.provenance", "--info=progress2", "-i", "--partial"] + systemExcludes
         + ["--", "/Users/x/Fotoğraflar", "/Volumes/Yedek/"])
     let snapshot = RsyncCommand.transfer(job(options: CopyOptions(snapshots: SnapshotOptions(enabled: true))), environment: env())
     #expect(!snapshot.contains("-i"))
@@ -135,7 +135,7 @@ func fatLikeDestinationsDropPermissionFlags(fs: FileSystemKind) {
 
 @Test func verifyIsADryRunWithItemizeAndDeleteListing() {
     let quick = RsyncCommand.verify(job(), environment: env(), checksum: false)
-    #expect(quick.prefix(3) == ["-rltDh8X", "-n", "-i"])
+    #expect(quick.prefix(4) == ["-rltDh8X", RsyncCommand.provenanceFilter, "-n", "-i"])
     #expect(quick.contains("--delete"))
     #expect(!quick.contains("-c"))
     #expect(!quick.contains("--info=progress2"))

@@ -33,6 +33,8 @@ struct ContentView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: model.isHomeVisible)
             // Bildirim ya da Tam Disk Erişimi izni gerekiyorsa: neden ve Sistem Ayarları düğmesi.
             .safeAreaInset(edge: .top, spacing: 0) { PermissionBanners() }
+            // Yeni Copiator ya da rsync sürümü (açılıştaki sessiz denetim de burada duyurulur; Arhivar ve Curatare'deki bant).
+            .safeAreaInset(edge: .top, spacing: 0) { UpdateBanners() }
             .inspector(isPresented: $model.isInspectorVisible) {
                 JobDetailView()
                     .inspectorColumnWidth(min: 260, ideal: 320, max: 440)

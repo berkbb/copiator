@@ -266,6 +266,8 @@
 "updateAutoCheck" = "Check for updates at launch";
 "updateSource" = "Source: github.com/RsyncProject/rsync. The source package is verified with SHA-256 and built on this Mac.";
 "updateBuildNote" = "Building needs the Xcode Command Line Tools.";
+"updateBannerEngine" = "rsync %1$@ is available (installed: %2$@).";
+"updateBannerInstall" = "Install";
 "appUpdateSection" = "Copiator updates";
 "appUpdateAvailable" = "Copiator %1$@ is available (installed: %2$@).";
 "appUpdateUpToDate" = "Copiator is up to date (%@).";

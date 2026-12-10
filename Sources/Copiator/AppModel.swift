@@ -406,6 +406,8 @@ final class AppModel {
     private(set) var fullDiskAccessNeeded = false
     /// "Sonra" denen izin uyarıları; bu oturum için (sonraki açılışta gerekiyorsa yeniden görünür).
     var dismissedPermissionBanners: Set<PermissionBanner> = []
+    /// "Sonra" denen güncelleme uyarıları (`UpdateBanner.id`, sürümle); bu oturum için.
+    var dismissedUpdateBanners: Set<String> = []
     /// Uygulama Uygulamalar klasöründen mi açıldı (macOS bildirim iznini yalnızca oradan sunar).
     @ObservationIgnored var isInApplicationsFolder = AppModel.isInApplicationsFolder(Bundle.main.bundleURL)
     /// Ev klasörü (testler sahte bir klasör verir).

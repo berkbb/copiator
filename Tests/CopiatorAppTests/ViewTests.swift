@@ -254,6 +254,30 @@ struct ViewRenderTests {
         render(PermissionBanners().environment(model).environment(settings), size: NSSize(width: 900, height: 200), name: "permission-banners")
     }
 
+    /// Güncelleme bandı her dilde, geniş ve dar pencerede çizilir; yüksekliği genişliğe bağlı değildir.
+    @Test func updateBannersRenderAtEveryWidthInEveryLanguage() throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let model = fixture.model
+        let settings = fixture.settings
+        let page = try #require(URL(string: "https://example.invalid/release"))
+        model.appUpdateState = .available(AppRelease(version: "10.20.30", pageURL: page, downloadURL: page, signatureURL: page))
+        model.updateState = .available(latest: "3.5.3", installed: "3.5.2")
+        #expect(model.updateBanners.count == 2)
+        for language in AppLanguage.allCases {
+            settings.language = language
+            for downloading in [false, true] {
+                model.updateDownloadState = downloading ? .downloading : .idle
+                let view = UpdateBanners().environment(model).environment(settings)
+                let host = NSHostingController(rootView: view)
+                let heights = [420, 620, 1200].map { host.sizeThatFits(in: CGSize(width: $0, height: 10_000)).height }
+                #expect(Set(heights).count == 1 && heights[0] > 40, "\(language) \(downloading): \(heights)")
+                render(view, size: NSSize(width: 900, height: 120), name: downloading ? "" : "update-banners-\(language.rawValue)")
+                render(view, size: NSSize(width: 420, height: 120), name: downloading ? "" : "update-banners-narrow-\(language.rawValue)")
+            }
+        }
+    }
+
     @Test func fillForecastRenders() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

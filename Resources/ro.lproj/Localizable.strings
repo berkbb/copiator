@@ -266,6 +266,8 @@
 "updateAutoCheck" = "Caută actualizări la pornire";
 "updateSource" = "Sursă: github.com/RsyncProject/rsync. Pachetul sursă este verificat cu SHA-256 și compilat pe acest Mac.";
 "updateBuildNote" = "Compilarea necesită Xcode Command Line Tools.";
+"updateBannerEngine" = "rsync %1$@ este disponibil (instalat: %2$@).";
+"updateBannerInstall" = "Instalează";
 "appUpdateSection" = "Actualizări Copiator";
 "appUpdateAvailable" = "Copiator %1$@ este disponibil (instalat: %2$@).";
 "appUpdateUpToDate" = "Copiator este actualizat (%@).";

@@ -133,7 +133,7 @@ public enum LKey: String, CaseIterable, Sendable {
     case settingsEngineUseCustom, settingsEngineLimitedNote, settingsSandbox, settingsSandboxNote
     case settingsReset, settingsResetConfirm
     case updateSection, updateCheck, updateInstall, updateChecking, updateInstalling, updateAvailable
-    case updateUpToDate, updateInstalled, updateFailed, updateAutoCheck, updateSource, updateBuildNote
+    case updateUpToDate, updateInstalled, updateFailed, updateAutoCheck, updateSource, updateBuildNote, updateBannerEngine, updateBannerInstall
     case appUpdateSection, appUpdateAvailable, appUpdateUpToDate, appUpdateDownload, appUpdateNoReleases, appVersionLabel
     case appUpdateDownloadAndVerify, appUpdateOpenInBrowser, appUpdateDownloading, appUpdateVerifiedSuccess, appUpdateVerifyFailed, appUpdateOpenInstaller
     case consentTitle, consentMessage, consentAllow, consentDeny

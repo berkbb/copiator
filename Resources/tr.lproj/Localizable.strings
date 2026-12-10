@@ -266,6 +266,8 @@
 "updateAutoCheck" = "Açılışta güncellemeleri denetle";
 "updateSource" = "Kaynak: github.com/RsyncProject/rsync. Kaynak paketi SHA-256 ile doğrulanır ve bu Mac'te derlenir.";
 "updateBuildNote" = "Derleme için Xcode Komut Satırı Araçları gerekir.";
+"updateBannerEngine" = "rsync %1$@ yayımlandı (kurulu: %2$@).";
+"updateBannerInstall" = "Kur";
 "appUpdateSection" = "Copiator güncellemeleri";
 "appUpdateAvailable" = "Copiator %1$@ yayımlandı (kurulu: %2$@).";
 "appUpdateUpToDate" = "Copiator güncel (%@).";

@@ -156,3 +156,10 @@ Version 1.0 scope: local disk → local disk. Remote rsync over SSH and schedule
 - Measured only off-screen, in a debug build, with synthetic data (jobs with 500 log lines and 100 runs each). The user's own data at the time: 2 jobs (`jobs.json` 30 KB) and 2 routines, so the job-list problems had not reached them yet; a routine run reuses one job per route, so the list grows with routes and one-off jobs, not with runs.
 - The lag the user mentioned in "some settings" was not found in the Settings window (every tab opens in under 0.4 s and a change takes under 10 ms off-screen); the options inside the routine sheet shared the routine's state and were covered by the editor change. Open until the user names a tab.
 
+## Update Band (2026-12-10)
+
+- User request: every app with an engine (Arhivar, Copiator, Curatare, Descarcator) must announce updates the same way. Until now Copiator's silent launch check (`checkForUpdates(interactive: false)`, `checkForAppUpdate(interactive: false)`) changed only `updateState` and `appUpdateState`, which Settings › Advanced shows.
+- `UpdateBanners` (`Views/UpdateBanners.swift`, a top `safeAreaInset` of the detail column next to `PermissionBanners`) shows `AppModel.updateBanners`: `.app(AppRelease)` while `appUpdateState` is `.available` and the download is not yet verified, then `.engine(latest:installed:)` while `updateState` is `.available`. The buttons call what Settings calls (`downloadAndVerifyAppUpdate`, `openAppDownload`, `installUpdate`); the rsync button is disabled while a job or another operation runs.
+- **Later** stores `UpdateBanner.id` (kind and version) in `dismissedUpdateBanners` for the session only, so a newer version or the next launch shows the row again.
+- Every row is one line, so the band's height does not depend on the width (`ViewRenderTests.updateBannersRenderAtEveryWidthInEveryLanguage`; see `rules/ui_rules.md` on bands above the job list).
+

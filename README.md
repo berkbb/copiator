@@ -64,6 +64,7 @@ Copiator copies from a local disk to a local disk (internal, external, USB or ne
 - **Finder:** right-click › **Back Up with Copiator**, or drop a folder on the window or on the Dock icon.
 - **Languages:** Turkish (default), English, Romanian. **Appearance:** Automatic, Light, Dark.
 - **rsync updater:** downloads the latest release from [github.com/RsyncProject/rsync](https://github.com/RsyncProject/rsync/releases), verifies its SHA-256 and builds it on your Mac (needs the Xcode Command Line Tools).
+- **Update band:** when a check, the silent one at launch included, finds a newer Copiator or a newer rsync, a band at the top of the main window says so, with its own row and button for each (**Download** for Copiator, which verifies the Ed25519 signature before the file reaches Downloads, **Install** for rsync) and **Later**, which hides that version until the next launch.
 
 ## Installation
 

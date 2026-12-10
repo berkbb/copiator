@@ -5,6 +5,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-10
+
+### Fixed
+
+- **Snapshots link unchanged files again, and unchanged files are no longer reported as changed.** macOS adds the `com.apple.provenance` attribute by itself to files written by a process it tracks. The source file does not have it and the copy does, so rsync (run with `-X`) saw a difference in every file: each run listed every file as changed in its attributes, and a snapshot copied unchanged files instead of hard-linking them to the previous snapshot, so it took the space of a full copy. Copiator now tells rsync to leave this one system attribute out of copying and comparison (`--filter='-x com.apple.provenance'`); every other extended attribute is kept as before. Snapshots made while the problem was present stay as they are; later ones link again.
+
 ## [1.3.1] — 2026-12-10
 
 ### Added

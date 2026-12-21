@@ -5,6 +5,8 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-21
+
 ### Changed
 
 - **Shortcuts actions are left out of ad-hoc signed builds (2026-12-21, the owner's decision):** macOS 27 refuses the action connection of an app whose signature has no Team ID, so the actions were listed in the Shortcuts app and never finished. `Scripts/build_app.sh` now puts the Shortcuts metadata (`Metadata.appintents`) into the bundle only when `SIGN_IDENTITY` names a signing identity, and `Scripts/verify_bundle.sh` fails an ad-hoc bundle that carries it. The action code and its tests stay. Not verified: that a build signed with a Team ID runs the actions.

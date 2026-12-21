@@ -38,8 +38,13 @@ for LPROJ in "$ROOT/Resources/"*.lproj; do
 done
 grep -q "GNU GENERAL PUBLIC LICENSE" "$APP/Contents/Resources/Copiator-License.txt" 2>/dev/null || fail "Copiator lisansı GPL metni değil"
 # Kestirmeler (App Intents): eylemler ve Siri ifadeleri meta veride bulunmalı.
+# Kestirmeler eylemleri: macOS, Takım Kimliği olmayan (ad-hoc) imzanın eylem bağlantısını reddeder. Böyle bir pakette meta
+# veri bulunmamalı (eylemler Kestirmeler'de görünür ama çalışmazdı); Takım Kimliği olan pakette bulunmalıdır.
 ACTIONS="$APP/Contents/Resources/Metadata.appintents/extract.actionsdata"
-if [ -f "$ACTIONS" ]; then
+TEAM_ID="$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
+if [ -z "$TEAM_ID" ] || [ "$TEAM_ID" = "not set" ]; then
+  [ ! -e "$APP/Contents/Resources/Metadata.appintents" ] || fail "Ad-hoc imzalı pakette Kestirmeler meta verisi var (eylemler görünür ama çalışmaz)"
+elif [ -f "$ACTIONS" ]; then
   for action in RunJobIntent RunRoutineIntent RunRoutineOnFilesIntent PauseAllJobsIntent ResumeAllJobsIntent; do
     grep -q "\"$action\"" "$ACTIONS" || fail "Kestirmeler meta verisinde eksik eylem: $action"
   done

@@ -71,7 +71,13 @@ cp "$BIN_DIR/Copiator" "$APP/Contents/MacOS/Copiator"
 cp "$ROOT/Support/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/"
 cp -R "$ROOT/Resources/"*.lproj "$APP/Contents/Resources/"
-cp -R "$INTENTS_DIR/Metadata.appintents" "$APP/Contents/Resources/Metadata.appintents"
+# Kestirmeler eylemleri yalnızca Takım Kimliği taşıyan bir imzayla pakete girer: macOS, ad-hoc imzalı uygulamanın eylem
+# bağlantısını reddeder (eylem Kestirmeler'de görünür ama çalışmaz). Ad-hoc derlemede meta veri üretilir, pakete konmaz.
+if [ "$SIGN_IDENTITY" != "-" ]; then
+  cp -R "$INTENTS_DIR/Metadata.appintents" "$APP/Contents/Resources/Metadata.appintents"
+else
+  echo "▸ Kestirmeler eylemleri pakete konmadı: ad-hoc imza (SIGN_IDENTITY ile imzalanınca eklenir)."
+fi
 # rsync güncelleyicisi kaynaktan derler: iki betik birlikte gider.
 for script in update-rsync.sh build-rsync.sh; do
   cp "$ROOT/Scripts/$script" "$APP/Contents/Resources/$script"

@@ -5,6 +5,10 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+### Fixed
+
+- **Installing a newer rsync from the app works again.** Since 1.3.0 the update stopped with "Derlenen rsync bulunamadı" (the built rsync was not found): after the Intel build was dropped, `Scripts/build-rsync.sh` expanded an empty list, which macOS's bash 3.2 treats as an error, and the script still ended with exit code 0. The list is gone, and a build that stops early now always ends with an error code. The script is inside the app, so 1.3.0–1.3.3 cannot install a newer rsync by themselves; they need a newer Copiator first.
+
 ## [1.3.3] — 2026-12-21
 
 ### Changed

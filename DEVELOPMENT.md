@@ -155,7 +155,7 @@ Copiator/
 
 ## Bundled rsync
 
-`Scripts/build-rsync.sh` clones `RsyncProject/rsync` at `v3.5.2` (or builds the release tarball `update-rsync.sh` hands it), builds `arm64` with `--disable-xxhash --disable-zstd --disable-lz4 --disable-openssl --disable-md2man --disable-idn --with-included-popt` (ACL, xattr and iconv on), checks with `otool -L` that only `/usr/lib` libraries are used, ad-hoc signs it and writes `Vendor/rsync/SOURCE.txt`.
+`Scripts/build-rsync.sh` clones `RsyncProject/rsync` at `v3.5.3` (or builds the release tarball `update-rsync.sh` hands it), builds `arm64` with `--disable-xxhash --disable-zstd --disable-lz4 --disable-openssl --disable-md2man --disable-idn --with-included-popt` (ACL, xattr and iconv on), checks with `otool -L` that only `/usr/lib` libraries are used, ad-hoc signs it and writes `Vendor/rsync/SOURCE.txt`.
 
 - The `configure.sh` script is generated before building because the git tag omits it.
 - The binary built from the git tag and the one built from the release tarball are byte-identical (same SHA-256).

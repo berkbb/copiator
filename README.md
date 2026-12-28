@@ -2,7 +2,7 @@
 
 ![Swift](https://img.shields.io/badge/Swift-F05138?logo=swift&logoColor=white) ![macOS 26+](https://img.shields.io/badge/macOS-26%2B-000000?logo=apple&logoColor=white) ![Apple Silicon](https://img.shields.io/badge/arch-arm64-blue) [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](LICENSE)
 
-A native backup and sync app for macOS 26+, built with SwiftUI and Liquid Glass on top of [rsync](https://rsync.samba.org). It is built for Apple Silicon (`arm64`), and a dependency-free `arm64` rsync 3.5.2 ships inside the app bundle.
+A native backup and sync app for macOS 26+, built with SwiftUI and Liquid Glass on top of [rsync](https://rsync.samba.org). It is built for Apple Silicon (`arm64`), and a dependency-free `arm64` rsync 3.5.3 ships inside the app bundle.
 
 Copiator copies from a local disk to a local disk (internal, external, USB or network-mounted volumes). The job model and the engine layer are engine-independent, so other engines can be added as new job kinds.
 
@@ -103,7 +103,7 @@ Double-click in Finder:
 The same tasks from the terminal:
 
 ```bash
-./Scripts/build-rsync.sh              # build Vendor/rsync from the v3.5.2 tag (arm64, /usr/lib only)
+./Scripts/build-rsync.sh              # build Vendor/rsync from the v3.5.3 tag (arm64, /usr/lib only)
 ./Scripts/update-rsync.sh check       # is a newer rsync available?
 ./Scripts/update-rsync.sh install     # download, verify, build and install into Vendor/rsync
 ./Scripts/build_app.sh                # build/Copiator.app only

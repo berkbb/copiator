@@ -43,7 +43,15 @@ command -v lipo >/dev/null || fail "lipo bulunamadı (Xcode komut satırı araç
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/copiator-rsync-build.XXXXXX")"
-cleanup() { if [ "$KEEP_WORK" = 1 ]; then echo "Derleme klasörü: $WORK" >&2; else rm -rf "$WORK"; fi; }
+# macOS'un bash 3.2'si tanımsız değişken hatasında (set -u) EXIT tuzağına 0 koduyla girer; betik sonuna ulaşmadan biten
+# bir derleme başarılı sayılmasın diye COMPLETED denetlenir.
+COMPLETED=0
+cleanup() {
+  local status=$?
+  if [ "$KEEP_WORK" = 1 ]; then echo "Derleme klasörü: $WORK" >&2; else rm -rf "$WORK"; fi
+  if [ "$status" = 0 ] && [ "$COMPLETED" = 0 ]; then status=1; fi
+  exit "$status"
+}
 trap cleanup EXIT
 
 if [ -n "$TARBALL" ]; then
@@ -85,16 +93,16 @@ fi
 CLEAN_PATH="/usr/bin:/bin:/usr/sbin:/sbin:$(dirname "$(xcrun -f clang)")"
 
 build_arch() {
-  local arch="$1" host_flags=("${@:2}")
+  local arch="$1"
   local dir="$WORK/build-$arch"
   cp -R "$WORK/src" "$dir"
-  log "[$arch] configure ${CONFIGURE_FLAGS[*]} ${EXTRA_FLAGS[*]} ${host_flags[*]}"
+  log "[$arch] configure ${CONFIGURE_FLAGS[*]} ${EXTRA_FLAGS[*]}"
   (
     cd "$dir"
     env -i PATH="$CLEAN_PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
       CC="clang -arch $arch" CFLAGS="-O2 -mmacosx-version-min=$MIN_MACOS -isysroot $SDK" \
       LDFLAGS="-mmacosx-version-min=$MIN_MACOS -isysroot $SDK" \
-      ./configure "${CONFIGURE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" "${host_flags[@]}" > "$WORK/configure-$arch.log" 2>&1 \
+      ./configure "${CONFIGURE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" > "$WORK/configure-$arch.log" 2>&1 \
       || { tail -40 "$WORK/configure-$arch.log" >&2; exit 1; }
     log "[$arch] make"
     env -i PATH="$CLEAN_PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
@@ -160,3 +168,4 @@ log "Hazır: $DEST/rsync ($VERSION_LINE; $ARCHS)"
 echo "STATUS=built"
 echo "VERSION=$VERSION"
 echo "SHA256=$SHA256"
+COMPLETED=1

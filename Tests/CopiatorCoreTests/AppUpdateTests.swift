@@ -369,3 +369,51 @@ private final class MockUpdateURLProtocol: URLProtocol {
     await expectRejected(.missingVerificationMetadata, AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: dmgURL))
     await expectRejected(.noDownloadURL, AppRelease(version: "9.9.0", pageURL: dmgURL, downloadURL: nil, signatureURL: sigURL))
 }
+
+/// rsync derleme betiği macOS'un bash 3.2'siyle configure adımına ulaşır ve yarıda kalan bir derleme hata koduyla biter.
+/// 1.3.0–1.3.3'te boş bir dizi `set -u` altında betiği durduruyor, EXIT tuzağı da 0 döndürüyordu; uygulama içi rsync
+/// güncellemesi bu yüzden "Derlenen rsync bulunamadı" ile bitiyordu. Ağ kullanmaz: configure'u bilerek duran sahte paket.
+@Test func rsyncBuildScriptReachesConfigureAndReportsFailures() throws {
+    let script = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Scripts/build-rsync.sh")
+    let work = FileManager.default.temporaryDirectory.appendingPathComponent("CopiatorBuildScript-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: work) }
+    let source = work.appendingPathComponent("rsync-0.0.0")
+    try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+    try "".write(to: source.appendingPathComponent("configure.sh"), atomically: true, encoding: .utf8)
+    let configure = source.appendingPathComponent("configure")
+    try "#!/bin/sh\necho stub-configure-ran\nexit 7\n".write(to: configure, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: configure.path)
+
+    func run(_ executable: String, _ arguments: [String]) throws -> (status: Int32, output: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+    }
+    let tarball = work.appendingPathComponent("rsync-0.0.0.tar.gz").path
+    try #require(try run("/usr/bin/tar", ["-czf", tarball, "-C", work.path, "rsync-0.0.0"]).status == 0)
+    let options = ["--tarball", tarball, "--tag", "v0.0.0", "--dest", work.appendingPathComponent("out").path]
+
+    let stopped = try run("/bin/bash", [script.path] + options)
+    #expect(stopped.status != 0)
+    #expect(stopped.output.contains("stub-configure-ran"), "\(stopped.output)")
+    #expect(!stopped.output.contains("unbound variable"), "\(stopped.output)")
+
+    // Tanımsız değişken hatası da 0 koduyla bitmemeli.
+    let text = try String(contentsOf: script, encoding: .utf8)
+    let broken = text.replacingOccurrences(of: "\ntrap cleanup EXIT\n", with: "\ntrap cleanup EXIT\necho \"$COPIATOR_UNDEFINED\"\n")
+    try #require(broken != text)
+    let brokenScript = work.appendingPathComponent("broken.sh")
+    try broken.write(to: brokenScript, atomically: true, encoding: .utf8)
+    let unbound = try run("/bin/bash", [brokenScript.path] + options)
+    #expect(unbound.output.contains("unbound variable"), "\(unbound.output)")
+    #expect(unbound.status != 0)
+}

@@ -5,6 +5,12 @@ This file follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) f
 
 ## [Unreleased]
 
+## [1.3.4] — 2026-12-28
+
+### Changed
+
+- **The bundled rsync engine is 3.5.3** (`arm64`, built from the release tarball and verified against GitHub's SHA-256 digest). Among its fixes: a `--backup` copy that cannot be written completely now stops the `--inplace` update instead of losing the old data, `--append` together with `--sparse` keeps the existing data, a run that discards an update because its backup could not be made no longer reports success, and `--link-dest` runs (snapshots) are no longer slowed down by repeated lookups. Its two security fixes concern the rsync daemon, which Copiator does not use.
+
 ### Fixed
 
 - **Installing a newer rsync from the app works again.** Since 1.3.0 the update stopped with "Derlenen rsync bulunamadı" (the built rsync was not found): after the Intel build was dropped, `Scripts/build-rsync.sh` expanded an empty list, which macOS's bash 3.2 treats as an error, and the script still ended with exit code 0. The list is gone, and a build that stops early now always ends with an error code. The script is inside the app, so 1.3.0–1.3.3 cannot install a newer rsync by themselves; they need a newer Copiator first.

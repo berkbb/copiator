@@ -380,3 +380,8 @@
 - **Verified:** full suite, 392 and 161 tests, including the three snapshot tests that failed without the rule.
 - **Not known:** whether Copiator opened from Finder was affected before this change (it depends on whether macOS tracks the app's process), so whether users' existing snapshots took full space.
 - **Guardrail:** the `x` filter modifier applies to attribute names only; never use it to exclude files, and keep the rule next to `X` so the two are dropped together.
+
+## Episode 77: An Empty Array Stopped the rsync Build and the Script Still Exited 0
+- **Context:** 2026-12-28, Copiator 1.3.3 (21). The first real rsync release after 1.3.0 (3.5.3) could not be installed from the app: "Derlenen rsync bulunamadı".
+- **Cause:** commit `c4e2f9f` (arm64 only) called `build_arch arm64` without host flags, so `host_flags` was empty; `/bin/bash` 3.2 with `set -u` treats `${array[*]}` of an empty array as unbound. In bash 3.2 that error enters the EXIT trap with status 0, so the script exited 0 and `update-rsync.sh` reported the missing file instead of a failed build.
+- **Solution & Guardrail:** the unused parameter was removed and `cleanup` turns an exit before the last line (`COMPLETED=1`) into status 1. `rsyncBuildScriptReachesConfigureAndReportsFailures` runs the script offline with a stub source package. Run changed scripts with `/bin/bash`, and after changing `build-rsync.sh` run a real build into a temporary `--dest`.

@@ -3,7 +3,7 @@
 # olarak koyar. Copiator rsync'i yalnızca ayrı süreç olarak çalıştırır; hiçbir zaman bağlamaz (link etmez).
 #
 # Kullanım: build-rsync.sh [--tag v3.5.1] [--tarball DOSYA] [--dest DIR] [--keep-work]
-#   --tag TAG        Derlenecek etiket (varsayılan: v3.5.1)
+#   --tag TAG        Derlenecek etiket (varsayılan: v3.5.3)
 #   --tarball DOSYA  Git yerine, doğrulanmış bir sürüm paketinden (rsync-X.tar.gz) derle (update-rsync.sh kullanır)
 #   --dest DIR       Çıktı klasörü (varsayılan: Vendor/rsync)
 #   --keep-work      Derleme klasörünü silme (hata ayıklamak için)
@@ -14,7 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_URL="https://github.com/RsyncProject/rsync"
-TAG="v3.5.2"
+TAG="v3.5.3"
 DEST="$ROOT/Vendor/rsync"
 KEEP_WORK=0
 TARBALL=""
